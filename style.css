@@ -24,3 +24,4 @@ audio{width:100%;margin:4px 0 10px}.say{min-height:40px;padding:0 14px;border:1p
 .q{margin:14px 0}.qq{font-weight:700}.q button{display:flex;gap:10px;width:100%;min-height:44px;margin:0 0 8px;padding:8px 12px;text-align:left;border:1px solid var(--rule);border-radius:8px;background:none;line-height:1.5}
 .q b{flex:none;white-space:nowrap;color:var(--ac)}.q .ok{border:2px solid var(--ok)}.q .ok b::after{content:" 正解";color:var(--ok)}.q .ng{border:2px solid var(--ng)}
 mark{background:var(--m);color:inherit}
+ul{margin:0;padding-left:1.3em}li{margin:4px 0}

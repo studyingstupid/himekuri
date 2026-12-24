@@ -48,7 +48,34 @@ def passage(x):
     kan = x.get('lang') == '漢文'
     ja = f'<p class="ja">{E(x.get("ja"))}</p>' if x.get('ja') else ''
     return f'<div class="ps"><p class="t{" k" if kan else ""}"{"" if kan else " lang=en"}>{E(x["text"])}</p>' + ('' if kan else SAY) + (ja if kan else folded('和訳を見る', ja)) + (f'<p class="s">{E(x["src"])}</p>' if x.get('src') else '') + '</div>'
-def item(n, x):
+MAP = {'日本史': 0, '世界史': 0, '地理': 0, '都道府県': 1, '寺社・城': 1}
+MAPS = [('地図で学ぶ 世界史・日本史・地理', 'https://claude.ai/artifact/8VN7DUWuAZzbAuJLUsewgY'), ('日本の地理 名所マップ', 'https://claude.ai/artifact/X9XqnE3zmo9Cf4ZP9c2VtE'), ('イギリス地名の由来マップ', 'https://claude.ai/artifact/Wrr8ebgEooKpBhhCxsxNt9')]
+DATE = r'\d{4}-\d\d-\d\d'
+def extra(date):  # extra/日付.json = {"quiz": {"番号": [{q, choices, answer, explain}]}, "rel": {"番号": [{date, n, key, why}]}, "items": [[科目, 見出し], ...]}
+    p = f'extra/{date}.json'
+    try: j = json.load(open(p, encoding='utf-8')) if re.fullmatch(DATE, date) and os.path.exists(p) else {}
+    except ValueError: j = {}
+    return j if isinstance(j, dict) else {}
+def related(rs, base):
+    o = ''
+    for y in rs or []:
+        if isinstance(y, dict) and re.fullmatch(DATE, str(y.get('date'))) and isinstance(y.get('n'), int) and os.path.exists(f'd/{y["date"]}.html'):
+            o += f'<li><a href="{base}d/{y["date"]}.html#item-{y["n"]}">{E(y.get("key"))}</a>：{E(y.get("why"))}</li>'
+    return f'<h4>つながり</h4><ul>{o}</ul>' if o else ''
+def review(date, base):  # 1・3・7・14・30日前の問題から5問
+    import datetime, random
+    pool = []
+    for g in (1, 3, 7, 14, 30):
+        d = (datetime.date.fromisoformat(date) - datetime.timedelta(g)).isoformat(); x = extra(d)
+        for n, qs in (x.get('quiz') or {}).items():
+            for q in qs[:2]: pool.append((d, n, q))
+    random.Random(date).shuffle(pool); names = {}
+    o = ''
+    for d, n, q in pool[:5]:
+        it = (names.setdefault(d, extra(d)).get('items') or []); t = it[int(n)] if str(n).isdigit() and int(n) < len(it) else ['', '']
+        o += f'<article><p class="sub">{int(d[5:7])}/{int(d[8:])}の{E(t[0])}</p><h3>{E(t[1])}</h3>{quiz([q])}<p class="s"><a href="{base}d/{d}.html#item-{E(n)}">この日の欄を読み返す</a></p></article>'
+    return o
+def item(n, x, ex={}, base=''):
     o = f'<article id="item-{n}"><p class="sub">{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage')) + paras(x.get('desc'))
     for p in ([x['photo']] if isinstance(x.get('photo'), dict) else []) + list(x.get('photos') or [])[:2]: o += photo(p)
     f = [y for y in x.get('facts') or [] if isinstance(y, dict) and y.get('t')]
@@ -61,6 +88,10 @@ def item(n, x):
     sy = x.get('senya') or []
     for y in [sy] if isinstance(sy, dict) else sy:
         o += f'<p class="s">千夜千冊 {link(y.get("url"), str(y.get("no", "")) + str(y.get("title", "")))}（{E(y.get("rel"))}）：{E(y.get("note"))}</p>'
+    qs = (ex.get('quiz') or {}).get(str(n))
+    if qs: o += '<h4>確かめる</h4>' + quiz(qs)
+    o += related((ex.get('rel') or {}).get(str(n)), base)
+    if x.get('subject') in MAP: o += f'<p class="s">{link(MAPS[MAP[x["subject"]]][1], "地図で見る")}</p>'
     return o + '</article>'
 def marked(t):  # {{種類:語句}} を色つきに
     return ''.join(f'<p class="t">{re.sub(r"{{(vocab|idiom|expr|quote|number|story|metaphor):(.*?)}}", lambda m: f"<mark class={m[1]}>{m[2]}</mark>", E(p), flags=re.S)}</p>' for p in str(t or '').split('\n\n') if p.strip())
@@ -92,10 +123,10 @@ def english(e):
     return o
 def words(sub, groups): return ''.join(f'<article><p class="sub">{sub}</p><h3>{E(g.get("name"))}</h3>{terms(g.get("items"), "").replace("<h4></h4>", "")}</article>' for g in groups or [])
 def page(day, eng, cfg, base, days):
-    G = [re.sub(r'（.*?）', '', g) for g in cfg['groups']]; sec = {i: '' for i in range(len(G))}
+    G = [re.sub(r'（.*?）', '', g) for g in cfg['groups']]; sec = {i: '' for i in range(len(G))}; ex = extra(day['date'])
     gr = {s['name']: s.get('group', len(G) - 1) for s in cfg['subjects']}
     for n, x in enumerate(day.get('items') or []):
-        if x.get('key') != '（準備中）': sec[gr.get(x.get('subject'), len(G) - 1)] += item(n, x)
+        if x.get('key') != '（準備中）': sec[gr.get(x.get('subject'), len(G) - 1)] += item(n, x, ex, base)
     tabs = [(f'g{i}', G[i], sec[i]) for i in sec if sec[i]]
     if eng: tabs.insert(1, ('eng', '英語', english(eng))); tabs.insert(2, ('voc', '英単語', words('英語の語彙', (eng.get('vocab') or {}).get('groups'))))
     if day.get('goi'): tabs.append(('goi', '国語の語彙', words('国語の語彙', day['goi'].get('groups'))))
@@ -103,10 +134,13 @@ def page(day, eng, cfg, base, days):
     if p.get('text'): tabs.append(('pray', 'お祈り', f'<article><p class="sub">今日のお祈り</p><h3>{E(p.get("title"))}</h3><div class="ps"><p class="t">{E(p["text"])}</p></div><p class="ja">{E(p.get("ja"))}</p><p class="s">{E(p.get("source"))}</p>{paras(p.get("note"))}</article>'))
     s = day.get('senyaDaily') or {}
     if s.get('url'): tabs.append(('senya', '千夜千冊', f'<article><p class="sub">{E(s.get("no"))}</p><h3>{E(s.get("author"))}{E(s.get("title"))}</h3><p class="s">{E(s.get("pub"))}　{link(s["url"], "原文を読む")}</p>{paras(s.get("summary"))}<h4>松岡正剛の評価</h4>{paras(s.get("view"))}</article>'))
+    tabs.append(('maps', '地図', ''.join(f'<article><h3>{link(u, t)}</h3><p class="s">Claudeの中の地図が開きます。</p></article>' for t, u in MAPS)))
+    rv = review(day['date'], base)
+    if rv: tabs.insert(1, ('review', '復習', rv))
     d = day['date']; y, m, dd = d.split('-'); import datetime
     wd = '月火水木金土日'[datetime.date.fromisoformat(d).weekday()]
     i = days.index(d); prev = days[i - 1] if i else ''; nxt = days[i + 1] if i + 1 < len(days) else ''
-    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '')
+    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '<!--next-->')
     chips = ''.join(f'<button type="button" data-g="{k}">{E(t)}</button>' for k, t, b in tabs)
     body = ''.join(f'<section id="{k}" hidden>{b}</section>' for k, t, b in tabs)
     here = os.path.dirname(os.path.abspath(__file__)); rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()
@@ -117,6 +151,10 @@ def main():
     os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('d', exist_ok=True)
     days = sorted({f[:-5] for f in os.listdir('d') if re.fullmatch(r'\d{4}-\d\d-\d\d\.html', f)} | {day['date']})
     open(f'd/{day["date"]}.html', 'w', encoding='utf-8').write(page(day, eng, cfg, '../', days))
+    i = days.index(day['date'])
+    if i:  # 前の日のページに「次の日」を足す
+        p = f'd/{days[i - 1]}.html'; t = open(p, encoding='utf-8').read()
+        if '<!--next-->' in t: open(p, 'w', encoding='utf-8').write(t.replace('<!--next-->', f'<a href="../d/{day["date"]}.html">次の日</a>', 1))
     if day['date'] == days[-1]:
         s = page(day, eng, cfg, '', days); open('index.html', 'w', encoding='utf-8').write(s); print(day['date'], len(day['items']), '欄', len(s.encode()), 'バイト')
 main()
