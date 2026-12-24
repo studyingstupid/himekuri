@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""日めくりの1日分を、軽い1枚のHTMLにする。
+使い方: python3 -I build.py <day> <eng または -> <config>
+入力は JSON か、db_get が保存した1行1JSONのファイル。index.html と d/日付.html を書く。"""
+import sys, os, re, json, html
+from urllib.parse import quote, unquote
+def load(p):
+    if p == '-' or not os.path.exists(p): return None
+    s = open(p, encoding='utf-8').read()
+    try: j = json.loads(s)
+    except ValueError: j = next(json.loads(l) for l in s.splitlines() if l.startswith('{') and '"data"' in l)
+    return j['data'] if isinstance(j, dict) and isinstance(j.get('data'), dict) else j
+E = lambda x: html.escape(str(x if x is not None else ''), quote=True)
+def url(u): return u if isinstance(u, str) and re.match(r'https://[^\s"\'<>]+$', u) else ''
+def link(u, t): u = url(u); return f'<a href="{E(u)}" rel="noopener">{E(t)}</a>' if u else E(t)
+def paras(t, cls='d'):  # 「／」を段落の切れ目にする
+    out, buf, dep = [], '', 0
+    for ch in re.sub(r'\n{2,}', '\0', str(t or '')):
+        dep = max(0, dep + (ch in '（(「『') - (ch in '）)」』'))
+        if ch == '\0' or (ch == '／' and not dep): out.append(buf); buf = ''; dep = 0
+        else: buf += ch
+    return ''.join(f'<p class="{cls}">{linkify(p.strip())}</p>' for p in out + [buf] if p.strip())
+def linkify(t):
+    return ''.join(f'<a href="{E(s)}" rel="noopener">{E(s)}</a>' if i % 2 else E(s).replace('\n', '<br>') for i, s in enumerate(re.split(r'(https://[^\s／、。）)]+)', str(t))))
+SAY = '<button class="say" type="button">読み上げ</button>'
+def photo(p):
+    m = re.search(r'commons\.wikimedia\.org/wiki/(File:[^?#]+)', str((p or {}).get('link', '')))
+    if not m: return ''
+    name = quote(unquote(m.group(1))[5:].replace(' ', '_'))
+    cap = ' '.join(x for x in [p.get('caption'), '／'.join(y for y in [p.get('credit'), p.get('license')] if y)] if x)
+    return f'<figure><img loading="lazy" decoding="async" alt="{E(p.get("alt"))}" src="https://commons.wikimedia.org/wiki/Special:FilePath/{E(name)}?width=960"><figcaption>{link(p["link"], cap)}</figcaption></figure>'
+def quiz(qs):
+    o = ''
+    for q in qs or []:
+        c = q.get('choices') or []
+        if len(c) < 2 or not isinstance(q.get('answer'), int): continue
+        o += f'<div class="q" data-a="{q["answer"]}"><p class="qq">{E(q.get("q"))}</p>' + ''.join(f'<button type="button"><b>{"アイウエオ"[i]}</b>{E(x)}</button>' for i, x in enumerate(c[:5])) + f'<p class="ex" hidden>{E(q.get("explain"))}</p></div>'
+    return o
+def terms(ts, label='用語'):
+    ts = [t for t in ts or [] if isinstance(t, dict) and t.get('w')]
+    return f'<h4>{E(label)}</h4><dl>' + ''.join(f'<dt>{E(t["w"])}{"（"+E(t["r"])+"）" if t.get("r") else ""}</dt><dd>{E(t.get("m"))}</dd>' for t in ts) + '</dl>' if ts else ''
+def sources(ss):
+    ss = [s for s in ss or [] if isinstance(s, dict) and url(s.get('url'))]
+    return '<p class="s">出典：' + '、'.join(link(s['url'], s.get('label') or s['url']) for s in ss) + '</p>' if ss else ''
+def folded(label, body): return f'<details><summary>{E(label)}</summary>{body}</details>' if body else ''
+def passage(x):
+    if not isinstance(x, dict) or not str(x.get('text') or '').strip(): return ''
+    kan = x.get('lang') == '漢文'
+    ja = f'<p class="ja">{E(x.get("ja"))}</p>' if x.get('ja') else ''
+    return f'<div class="ps"><p class="t{" k" if kan else ""}"{"" if kan else " lang=en"}>{E(x["text"])}</p>' + ('' if kan else SAY) + (ja if kan else folded('和訳を見る', ja)) + (f'<p class="s">{E(x["src"])}</p>' if x.get('src') else '') + '</div>'
+def item(n, x):
+    o = f'<article id="item-{n}"><p class="sub">{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage')) + paras(x.get('desc'))
+    for p in ([x['photo']] if isinstance(x.get('photo'), dict) else []) + list(x.get('photos') or [])[:2]: o += photo(p)
+    f = [y for y in x.get('facts') or [] if isinstance(y, dict) and y.get('t')]
+    if f: o += '<dl class="f">' + ''.join(f'<dt>{E(y.get("l"))}</dt><dd>{linkify(y["t"])}</dd>' for y in f) + '</dl>'
+    if str(x.get('fig') or '').startswith('<svg'):
+        svg = x['fig'] if 'xmlns=' in x['fig'][:400] else x['fig'].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+        o += f'<figure class="fig"><img alt="{E(x.get("key"))}の図" src="data:image/svg+xml,{quote(svg)}"></figure>'
+    if x.get('why'): o += '<h4>なぜそうなる？</h4>' + paras(x['why'] if isinstance(x['why'], str) else '／'.join(map(str, x['why'])))
+    o += terms(x.get('terms'), x.get('termsLabel') or '用語')
+    sy = x.get('senya') or []
+    for y in [sy] if isinstance(sy, dict) else sy:
+        o += f'<p class="s">千夜千冊 {link(y.get("url"), str(y.get("no", "")) + str(y.get("title", "")))}（{E(y.get("rel"))}）：{E(y.get("note"))}</p>'
+    return o + '</article>'
+def marked(t):  # {{種類:語句}} を色つきに
+    return ''.join(f'<p class="t">{re.sub(r"{{(vocab|idiom|expr|quote|number|story|metaphor):(.*?)}}", lambda m: f"<mark class={m[1]}>{m[2]}</mark>", E(p), flags=re.S)}</p>' for p in str(t or '').split('\n\n') if p.strip())
+def english(e):
+    o = ''
+    art = lambda i, sub, h, b: f'<article id="{i}"><p class="sub">{sub}</p><h3>{E(h)}</h3>{b}</article>'
+    r = e.get('reading') or {}
+    if r.get('paragraphs'):
+        b = ''.join(f'<div class="ps"><p class="t" lang="en">{E(p.get("en"))}</p>{SAY}{folded("和訳を見る", "<p class=ja>" + E(p.get("ja")) + "</p>")}</div>' + quiz([p.get('question') or {}]) for p in r['paragraphs'])
+        o += art('reading', 'リーディング', r.get('title'), b + terms(r.get('glossary'), '語注') + sources(r.get('sources')))
+    s = e.get('speech') or {}
+    if s.get('text'):
+        o += art('speech', 'スピーチ', s.get('title'), f'<div class="ps" lang="en">{marked(s["text"])}{SAY}</div>' + folded('表現の解説', terms([{'w': n.get('text'), 'm': n.get('note')} for n in s.get('notes') or []], '表現')))
+    def listen(l, sub, i):
+        a = l.get('audio') or {}; mp3 = url(a.get('mp3'))
+        b = paras(l.get('intro')) + (f'<audio controls preload="none" src="{E(mp3)}"></audio>' if mp3 else '')
+        b += f'<p class="s">{E(a.get("source"))}　{E(a.get("variety"))}　{E(a.get("level"))}　{link(a.get("episode") or a.get("page"), "配信元のページ")}{"　" + link(l.get("transcript"), "英語の文字起こし（配信元）") if url(l.get("transcript")) else ""}</p>'
+        b += quiz(l.get('questions'))
+        for t in l.get('timed') or []:
+            m = lambda v: f'{int(v)//60}:{int(v)%60:02d}'
+            b += f'<h4>{m(t.get("start", 0))}〜{m(t.get("end", 0))}　{E(t.get("label"))}</h4>' + quiz([t.get('question') or {}]) + folded('内容を確かめる', f'<p class="ja">{E(t.get("ja"))}</p>')
+        return art(i, sub, l.get('title'), b + terms(l.get('glossary'), '語注') + sources(l.get('sources')))
+    l = e.get('listening') or {}
+    for k, x in enumerate(l.get('real') or []): o += listen(x, '精聴（本物の音声）', f'real-{k}')
+    if l.get('title'): o += listen(l, 'リスニング（ニュース番組）', 'listening')
+    w = e.get('writing') or {}
+    if w.get('prompt'):
+        o += art('writing', 'ライティング', w['prompt'], folded('模範解答を見る', marked(w.get('answer')) + terms([{'w': n.get('text'), 'm': n.get('note')} for n in w.get('notes') or []], '表現')))
+    return o
+def words(sub, groups): return ''.join(f'<article><p class="sub">{sub}</p><h3>{E(g.get("name"))}</h3>{terms(g.get("items"), "").replace("<h4></h4>", "")}</article>' for g in groups or [])
+def page(day, eng, cfg, base, days):
+    G = [re.sub(r'（.*?）', '', g) for g in cfg['groups']]; sec = {i: '' for i in range(len(G))}
+    gr = {s['name']: s.get('group', len(G) - 1) for s in cfg['subjects']}
+    for n, x in enumerate(day.get('items') or []):
+        if x.get('key') != '（準備中）': sec[gr.get(x.get('subject'), len(G) - 1)] += item(n, x)
+    tabs = [(f'g{i}', G[i], sec[i]) for i in sec if sec[i]]
+    if eng: tabs.insert(1, ('eng', '英語', english(eng))); tabs.insert(2, ('voc', '英単語', words('英語の語彙', (eng.get('vocab') or {}).get('groups'))))
+    if day.get('goi'): tabs.append(('goi', '国語の語彙', words('国語の語彙', day['goi'].get('groups'))))
+    p = day.get('prayer') or {}
+    if p.get('text'): tabs.append(('pray', 'お祈り', f'<article><p class="sub">今日のお祈り</p><h3>{E(p.get("title"))}</h3><div class="ps"><p class="t">{E(p["text"])}</p></div><p class="ja">{E(p.get("ja"))}</p><p class="s">{E(p.get("source"))}</p>{paras(p.get("note"))}</article>'))
+    s = day.get('senyaDaily') or {}
+    if s.get('url'): tabs.append(('senya', '千夜千冊', f'<article><p class="sub">{E(s.get("no"))}</p><h3>{E(s.get("author"))}{E(s.get("title"))}</h3><p class="s">{E(s.get("pub"))}　{link(s["url"], "原文を読む")}</p>{paras(s.get("summary"))}<h4>松岡正剛の評価</h4>{paras(s.get("view"))}</article>'))
+    d = day['date']; y, m, dd = d.split('-'); import datetime
+    wd = '月火水木金土日'[datetime.date.fromisoformat(d).weekday()]
+    i = days.index(d); prev = days[i - 1] if i else ''; nxt = days[i + 1] if i + 1 < len(days) else ''
+    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '')
+    chips = ''.join(f'<button type="button" data-g="{k}">{E(t)}</button>' for k, t, b in tabs)
+    body = ''.join(f'<section id="{k}" hidden>{b}</section>' for k, t, b in tabs)
+    here = os.path.dirname(os.path.abspath(__file__)); rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()
+    return f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>日めくり {int(m)}月{int(dd)}日</title><style>{rd("style.css")}</style></head><body><header><h1>{int(m)}<small>月</small>{int(dd)}<small>日（{wd}）</small></h1><nav>{nav}</nav></header><div id="tabs">{chips}</div><main>{body}</main><script>{rd("app.js")}</script></body></html>'
+def main():
+    day, eng, cfg = map(load, sys.argv[1:4])
+    if not day or not re.fullmatch(r'\d{4}-\d\d-\d\d', day.get('date', '')) or not day.get('items'): sys.exit('day の中身がありません')
+    os.chdir(os.path.dirname(os.path.abspath(__file__))); os.makedirs('d', exist_ok=True)
+    days = sorted({f[:-5] for f in os.listdir('d') if re.fullmatch(r'\d{4}-\d\d-\d\d\.html', f)} | {day['date']})
+    open(f'd/{day["date"]}.html', 'w', encoding='utf-8').write(page(day, eng, cfg, '../', days))
+    if day['date'] == days[-1]:
+        s = page(day, eng, cfg, '', days); open('index.html', 'w', encoding='utf-8').write(s); print(day['date'], len(day['items']), '欄', len(s.encode()), 'バイト')
+main()
