@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地図で学ぶ 世界史・日本史・地理（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"BIZ UDPGothic",sans-serif;background:#cfe0ea;overflow:hidden}
+#bar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;gap:4px;height:calc(env(safe-area-inset-top) + 28px);padding:env(safe-area-inset-top) 6px 0;background:#1f3a68;color:#fff;transition:transform .2s}
+#bar button.tab{border:none;background:transparent;color:#ffffffcc;border-radius:12px;padding:2px 12px;font:inherit;font-size:12px;line-height:20px;cursor:pointer;white-space:nowrap}
+#bar button.tab.on{background:#fff;color:#1f3a68;font-weight:700}
+#hide{position:absolute;right:6px;bottom:3px;border:none;background:transparent;color:#ffffffaa;font-size:12px;cursor:pointer;padding:2px 6px}
+#show{position:fixed;top:env(safe-area-inset-top);left:50%;transform:translateX(-50%);z-index:11;display:none;border:none;background:#1f3a68e6;color:#fff;font:inherit;font-size:11px;padding:1px 12px 3px;border-radius:0 0 10px 10px;cursor:pointer}
+body.full #bar{transform:translateY(-100%)}
+body.full #show{display:block}
+#views{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 28px);transition:top .2s}
+body.full #views{top:env(safe-area-inset-top)}
+#views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#cfe0ea}
+#views iframe.on{display:block}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#1f3a68;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar"><button class="tab" onclick="history.length>1?history.back():location.href='../'">← 日めくり</button><button class="tab" data-v="world">🌏 世界史</button><button class="tab" data-v="jhistory">🏯 日本史</button><button class="tab" data-v="geo">🗾 地理</button><button id="hide" title="タブをかくす">▲</button></div>
+<button id="show">▼ 世界史・日本史・地理</button>
+<div id="views"><div id="loading">読み込み中…</div></div>
+<script>
+// 3つの地図は別々のページ（world.html／jhist.html／geo.html）のまま。開いたタブだけ読み込み、一度開いたものは状態を保ったまま切り替える
+const V={world:'world.html',jhistory:'jhist.html',geo:'geo.html'};
+const frames={},box=document.getElementById('views'),ld=document.getElementById('loading');
+function go(v,push){let y='';[v,y]=String(v||'').split('/');if(!V[v])v='world';
+ if(!frames[v]){const f=document.createElement('iframe');f.src=V[v]+(/^-?\d+$/.test(y||'')?'?y='+y:'');f.title=v;ld.style.display='flex';f.onload=()=>{if(f.classList.contains('on'))ld.style.display='none'};box.appendChild(f);frames[v]=f}
+ else ld.style.display='none';
+ Object.entries(frames).forEach(([k,f])=>f.classList.toggle('on',k===v));
+ document.querySelectorAll('#bar button.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ try{localStorage.setItem('mapTab',v)}catch(e){}
+ if(push&&location.hash!=='#'+v)location.hash=v}
+document.querySelectorAll('#bar button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v,true));
+const full=on=>{document.body.classList.toggle('full',on);try{localStorage.setItem('mapFull',on?'1':'')}catch(e){}};
+document.getElementById('hide').onclick=()=>full(true);document.getElementById('show').onclick=()=>full(false);
+try{if(localStorage.getItem('mapFull'))full(true)}catch(e){}
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+let start=location.hash.slice(1);if(!V[start.split('/')[0]]){try{start=localStorage.getItem('mapTab')}catch(e){}}
+go(V[String(start).split('/')[0]]?start:'world');
+</script>
+</body>
+</html>
