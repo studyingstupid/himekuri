@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>英文精読</title><link rel="stylesheet" href="style.css"></head><body><script src="lesson.js"></script><header><h1><small>英文精読</small></h1><nav><a href="./">今日の日めくり</a><a href="long.html">英文の一覧</a></nav></header><main id="m"></main><script>
+// 論文と難文。long.html#r日付-番号 で1本、# なしで一覧（lesson/long.json と lesson/long-日付.json）
+const m=document.getElementById('m'),get=f=>fetch('lesson/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+const row=(d,i,x)=>{const p=E('p'),a=E('a','go',x.g+'　'+x.k+'（'+x.y+'）');a.href='#r'+d+'-'+i;p.append(a);return p};
+async function draw(){const h=location.hash.match(/^#r(\d{4}-\d\d-\d\d)-(\d+)$/);m.textContent='';
+if(!h){const l=await get('long');for(const d of (l&&l.days||[]).slice(0,30)){const j=await get('long-'+d);if(!j)continue;const a=E('article');a.append(E('h3','',Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日'));j.items.forEach((x,i)=>a.append(row(d,i,x)));m.append(a)}if(!m.children.length)m.append(E('article','','まだありません。'));return}
+const j=await get('long-'+h[1]),x=j&&j.items[+h[2]],a=E('article','c0');m.append(a);if(!x){a.append(E('p','','この英文は見つかりませんでした。'));return}
+document.title=x.k;a.append(E('p','sub',x.g+'・'+x.y+'年'),E('h3','',x.k),E('p','',x.by),E('p','sub',x.src));const text=x.parts.map(p=>p.t).join(' '),b=E('div','ps');b.append(E('div','t',text));const s=speak(text,'en-GB');if(s)b.append(s);a.append(b);
+const d=E('details');d.append(E('summary','','和訳を見る'),E('div','ja',x.parts.map(p=>p.ja).join('')));a.append(d,E('h4','','問題'));const q=E('div','q'),w=E('p','',x.w);w.hidden=true;q.append(E('p','qq',x.q));const bs=x.c.map((v,i)=>{const b=E('button');b.type='button';b.append(E('b','','アイウエ'[i]),v);b.onclick=()=>{if(!w.hidden)return;w.hidden=false;bs[x.a].classList.add('ok');if(i!==x.a)b.classList.add('ng')};q.append(b);return b});a.append(q,w);const l=E('div');a.append(l);reading(x,l);
+const p=E('p'),g=E('a','go','原文の続きを読む（Project Gutenberg）');g.href='https://www.gutenberg.org/ebooks/'+Number(x.id);p.append(g);a.append(p);const o=E('article');o.append(E('h3','','この日のほかの英文'));j.items.forEach((y,i)=>{if(i!==+h[2])o.append(row(h[1],i,y))});m.append(o);scrollTo(0,0)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>

@@ -1,0 +1,44 @@
+"""英文精読（論文と難文）を書き出す。使い方: python3 -I long.py 日付 入力.json 原文のフォルダ
+入力 = 英文の配列。1本 = {g:"論文"か"難文", k:題（12字まで）, by:作者と作品, y:年, src:出典の説明, id:Gutenbergの番号, end:最後の数語,
+ parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文], ask:{q,a}}
+原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
+書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
+import json, sys, re, pathlib
+R = pathlib.Path(__file__).parent
+def load(root, i):
+    fs = [f for f in (pathlib.Path(root) / str(i)).rglob('*.txt') if 'LICENSE' not in f.name.upper()]
+    b = max(fs, key=lambda f: f.stat().st_size).read_bytes()
+    try: s = b.decode('utf-8')
+    except UnicodeDecodeError: s = b.decode('latin-1')
+    s = re.sub(r'\[\d+\]|\(\d+\)|_', '', s).replace('--', '—')
+    return re.sub(r'\s+', ' ', s)
+def cut(t, x):
+    ps, at = x['parts'], []; k = t.find(ps[0]['s'])
+    if k < 0 or t.find(ps[0]['s'], k + 1) >= 0: return 'はじめの語が原文に無いか、2か所ある'
+    for p in ps:
+        k = t.find(p['s'], k); 
+        if k < 0: return '原文に無い: ' + p['s']
+        at.append(k); k += 1
+    e = t.find(x['end'], at[-1])
+    if e < 0: return '終わりが原文に無い'
+    at.append(e + len(x['end']))
+    for i, p in enumerate(ps): p['t'] = t[at[i]:at[i + 1]].strip()
+    return ''
+if __name__ == '__main__':
+    d, new, bad, out = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8')), 0, []
+    for x in new:
+        m = cut(load(sys.argv[3], x['id']), x); n = sum(len(p.get('t', '')) + 1 for p in x['parts']); e = [m] if m else []
+        if not 300 <= n <= 1000: e.append(f'本文が {n} 字（300〜1000）')
+        if len(x['c']) != 4 or len(set(x['c'])) != 4 or x['a'] not in (0, 1, 2, 3) or any(len(v) > 12 for v in x['c']): e.append('選択肢')
+        if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or int(x['y']) > 1928: e.append('q・w・k・g・y')
+        if not 2 <= len(x['parts']) <= 10 or not all(p.get('ja') and p.get('n') for p in x['parts']): e.append('parts')
+        if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4 or not all((x.get('ask') or {}).get(f) for f in 'qa'): e.append('intro・point・ask')
+        if e: bad += 1; print('×', x['k'], e); continue
+        for p in x['parts']: p.pop('s')
+        x.pop('end'); out.append(x); print('○', x['g'], x['k'], n, '字')
+    if bad: sys.exit(1)
+    (R / 'lesson' / f'long-{d}.json').write_text(json.dumps({'date': d, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'ps': ' '.join(p['t'] for p in x['parts']), 'tr': ''.join(p['ja'] for p in x['parts'])} for x in out]
+    (R / 'lesson' / 'longnow.json').write_text(json.dumps({'date': d, 'items': now}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    days = sorted((f.stem[5:] for f in (R / 'lesson').glob('long-*.json')), reverse=True)
+    (R / 'lesson' / 'long.json').write_text(json.dumps({'days': days}), encoding='utf-8')
