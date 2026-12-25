@@ -98,6 +98,7 @@ def review(date, base):  # 1・3・7・14・30日前の問題から5問
     return o
 def item(n, x, ex={}, base=''):
     o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
+    if x.get('passage'): o += f'<div class="rd" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     if re.match('数学|化学|物理|生物|地学|情報', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     fg = (ex.get('fig') or {}).get(str(n)) or {}
     if isinstance(fg, dict) and str(fg.get('svg') or '').startswith('<svg'):

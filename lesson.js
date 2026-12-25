@@ -13,7 +13,17 @@ if(l.try){end.append(E('h4','','もう1問'),E('p','qq',l.try.q));const d=E('det
 const lab=()=>{nx.textContent='次の手順へ（'+n+'／'+st.length+'）';if(n>=st.length){nx.hidden=al.hidden=true;end.hidden=false}};
 nx.onclick=()=>{const s=st[n++];s.hidden=false;lab();s.scrollIntoView({behavior:'smooth',block:'start'})};al.onclick=()=>{st.forEach(s=>s.hidden=false);n=st.length;lab()};lab();box.append(nx,al,end)}
 
+// 読み上げ。声が無い言語（ラテン語・古代ギリシア語など）ではボタンを出さない
+const speak=(x,lang)=>{const b=E('button','sp','▶ 聞く');b.type='button';if(!('speechSynthesis'in window)||!lang)return null;b.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.replace(/\n/g,' '));u.lang=lang;u.rate=.88;const v=speechSynthesis.getVoices().find(z=>z.lang.replace('_','-')===lang);if(v)u.voice=v;speechSynthesis.speak(u)};return b};
+// 長文を一文ずつ読む解説（lesson/read-日付.json、lesson/read-番号.json）
+function reading(l,box){const en=/[a-z]{3}/.test(l.parts[0].t);box.append(E('h4','','一文ずつ読む'));if(l.intro){const g=E('div','goal');g.append(E('b','','場面：'),l.intro);box.append(g)}
+const all=E('button','al','訳と読み方をまとめて開く');all.type='button';box.append(all);const ds=[];
+l.parts.forEach((x,i)=>{const s=E('section','step rd1'),p=E('p','rt',x.t);s.append(p);const d=E('details'),r=E('div','rr');d.append(E('summary','','訳と読み方'),E('p','rj',x.ja));if(x.n)paras(d,x.n);const v=en?speak(x.t,'en-GB'):null;if(v)r.append(v);s.append(r,d);ds.push(d);box.append(s)});
+all.onclick=()=>{const o=ds.some(d=>!d.open);ds.forEach(d=>d.open=o);all.textContent=o?'まとめて閉じる':'訳と読み方をまとめて開く'};
+if(l.point&&l.point.length){box.append(E('h4','','ここがポイント'));const u=E('ul','pt');for(const x of l.point)u.append(E('li','',x));box.append(u)}
+if(l.words&&l.words.length){const d=E('details'),w=E('dl');d.append(E('summary','','語句（'+l.words.length+'）'));for(const x of l.words)w.append(E('dt','',x.w),E('dd','',x.m));d.append(w);box.append(d)}
+if(l.ask){box.append(E('h4','','考えてみる'),E('p','qq',l.ask.q));const d=E('details');d.append(E('summary','','考え方の例'),E('p','',l.ask.a));box.append(d)}}
 // 日めくりのページ：<div class="les" data-l="日付/番号"> に解説を入れる。あとから解説が足されても、開いたときに出る
-addEventListener('DOMContentLoaded',()=>{const D={};document.querySelectorAll('.les[data-l]').forEach(b=>{const[d,n]=b.dataset.l.split('/');if(!/^\d{4}-\d\d-\d\d$/.test(d))return;
+addEventListener('DOMContentLoaded',()=>{const D={},R={};document.querySelectorAll('.rd[data-l]').forEach(b=>{const[d,n]=b.dataset.l.split('/');if(!/^\d{4}-\d\d-\d\d$/.test(d))return;(R[d]=R[d]||fetch(b.dataset.b+'lesson/read-'+d+'.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).then(j=>{const l=j[n];if(!l||!Array.isArray(l.parts)||!l.parts.length)return;reading(l,b);const a=b.closest('article'),ds=[...a.children].filter(x=>x.matches('p.d')||x.matches('h4')&&x.nextElementSibling&&x.nextElementSibling.matches('p.d'));if(ds.length){const t=E('details');t.append(E('summary','','もとの説明を読む'),...ds);b.append(t)}if(location.hash==='#'+a.id)a.scrollIntoView()})});document.querySelectorAll('.les[data-l]').forEach(b=>{const[d,n]=b.dataset.l.split('/');if(!/^\d{4}-\d\d-\d\d$/.test(d))return;
 (D[d]=D[d]||fetch(b.dataset.b+'lesson/items-'+d+'.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).then(j=>{const l=j[n];if(!l||!Array.isArray(l.steps))return;lesson(l,b);const a0=b.closest('article'),ds=[...a0.children].filter(x=>x.matches('p.d')||x.matches('h4')&&x.nextElementSibling&&x.nextElementSibling.matches('p.d'));if(ds.length){const t=E('details');t.append(E('summary','','もとの説明を読む'),...ds);b.append(t)}if(l.steps.some(x=>x.svg)){const a=b.closest('article');a.querySelectorAll(':scope>figure.fig').forEach(f=>f.remove())}
 if(location.hash==='#'+b.closest('article').id)b.closest('article').scrollIntoView()})})});

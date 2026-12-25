@@ -9,7 +9,13 @@ const g=s('svg',{viewBox:`0 0 ${W} ${W}`,role:'img','aria-label':'問題の図',
 for(const l of(f.t||[]).slice(0,6)){if(!Array.isArray(l))continue;const e=s('text',{x:p(l[1]),y:p(l[2]),'font-size':22,'font-weight':700,fill:'#b8322a','text-anchor':'middle','dominant-baseline':'middle',stroke:'#fff','stroke-width':6,'paint-order':'stroke'});e.textContent=S(l[0],3);g.append(e)}
 const w=E('figure','fig');w.append(g);return w}
 const id=(k,q)=>{let h=2166136261;for(const c of k+'|'+q)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h};
-function draw(){m.textContent='';const c=read(),a=E('article','c0');m.append(a);
+// 単語のページ：発音・意味・辞書
+function word(c,a){const w=S(c.w,40),l=Number(c.l),V=['en-GB','fr-FR','de-DE','es-ES','zh-CN','ru-RU','','','it-IT','ja-JP'][l]||'',u=encodeURIComponent,plain=l===6?w.normalize('NFD').replace(/[\u0304\u0306]/g,'').normalize('NFC'):w;
+a.append(E('p','sub',S(c.g,10)),E('h3','wd',w));document.title=w;if(c.p)a.append(E('p','wp',S(c.p,40)));const r=E('div','rr'),b=speak(w,V);if(b)r.append(b);a.append(r,E('p','wm',S(c.m,30)));if(c.x)a.append(E('p','sub',S(c.x,20)));
+const L=[];if(l===0)L.push(['イギリス英語の実際の発音を動画で聞く','https://youglish.com/pronounce/'+u(w)+'/english/uk'],['英和辞典（Weblio）','https://ejje.weblio.jp/content/'+u(w)],['語源・用例（Wiktionary）','https://en.wiktionary.org/wiki/'+u(w)]);
+else if(l===9)L.push(['国語辞典（Weblio）','https://www.weblio.jp/content/'+u(w)],['使い方と例文をさがす','https://www.google.com/search?q='+u(w+' 意味 例文')]);else L.push(['意味・活用・語源（Wiktionary）','https://en.wiktionary.org/wiki/'+u(plain)]);
+L.push(['画像で見る','https://www.google.com/search?udm=2&q='+u(w)]);a.append(E('h4','','もっと知る'));for(const[x,h]of L){const k=E('a','go',x);k.href=h;const p=E('p');p.append(k);a.append(p)}}
+function draw(){m.textContent='';const c=read(),a=E('article','c0');m.append(a);if(c&&c.t==='w'){word(c,a);return}
 if(!c||!Array.isArray(c.c)||c.c.length!==4){a.append(E('p','','カードを読み取れませんでした。'));return}
 const math=!!c.fig||/^(図形|高[123])/.test(S(c.s,9));a.append(E('p','sub',S(c.s,20)),E('h3','',S(c.k,60)));document.title=S(c.k,60)||'学習カード';
 const f=fig(c.fig);if(f)a.append(f);
@@ -20,6 +26,7 @@ if(c.h)a.append(E('h4','','ヒント'),E('p','',S(c.h,100)));
 a.append(E('h4','','問題'));const q=E('div','q'),why=E('div');q.append(E('p','qq',S(c.q,100)));const x=E('div');x.hidden=true;
 let L=null;c.c.forEach((v,i)=>{const b=E('button');b.type='button';b.append(E('b','','アイウエ'[i]),S(v,60));b.onclick=()=>{if(!x.hidden)return;[...q.querySelectorAll('button')][c.a]?.classList.add('ok');if(i!==c.a)b.classList.add('ng');x.hidden=false;if(L&&i!==c.a){const w=(L.wrong||{})[(L.c||c.c).indexOf(v)];if(w)why.append(E('p','','「'+S(v,60)+'」について：'+w))}};q.append(b)});a.append(q);x.append(why);const les=E('div');
 x.append(E('h4','',math?'解き方':'解説'),E('p','',S(c.w,200)));if(math||/読解|百人一首|漢文/.test(c.s)){const l=E('a','go',math?'くわしい解き方を検索':'作品をくわしく検索');l.href='https://www.google.com/search?q='+encodeURIComponent(S(c.k,60)+(math?' 高校数学 解き方':' '+S(c.s,10)+' 解説'));x.append(l)}a.append(x,les);
+if(c.ps)fetch('lesson/read-'+id(S(c.k,200),S(c.q,200))+'.json').then(r=>r.ok?r.json():null).then(l=>{if(l&&Array.isArray(l.parts)&&l.parts.length&&les.isConnected)reading(l,les)}).catch(()=>{});
 if(math)fetch('lesson/'+id(S(c.k,200),S(c.q,200))+'.json').then(r=>r.ok?r.json():null).then(l=>{if(!l||!Array.isArray(l.steps)||!les.isConnected)return;L=l;/* 復習では選択肢の並びが変わるので、記号を今の並びに合わせる */const K='アイウエ';for(const t of l.steps)t.p=t.p.replace(/答えは([アイウエ])(?=の|です)/g,(m,k)=>{const j=c.c.indexOf((l.c||c.c)[K.indexOf(k)]);return j<0?m:'答えは'+K[j]});lesson(l,les);const f=a.querySelector('.fig');if(f&&l.steps[0].svg)f.remove()}).catch(()=>{})}
 draw();addEventListener('hashchange',draw);
 </script></body></html>
