@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>学習カード</title><link rel="stylesheet" href="style.css"></head><body><header><h1><small>学習カード</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
+// ウィジェットのカードのうち、日めくりに項目が無いもの（図形・読解など）を1枚だけ表示する。中身はリンクの # の後ろに入っている
+const E=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n},S=(v,n)=>typeof v==='string'?v.slice(0,n):'',m=document.getElementById('m'),N='http://www.w3.org/2000/svg';
+function read(){try{const b=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){return null}}
+function fig(f){if(!f||!Array.isArray(f.d))return null;const W=340,P=30,k=W-2*P,s=(n,a)=>{const e=document.createElementNS(N,n);for(const i in a)e.setAttribute(i,a[i]);return e},p=v=>(P+v*k).toFixed(1);let d='';
+for(const q of f.d.slice(0,30)){if(!Array.isArray(q)||!q.slice(1).every(Number.isFinite))continue;const[o,...v]=q;if(o==='Z')d+='Z';else if('MLQC'.includes(o))d+=o+v.map(p).join(' ');
+else if(o==='A'){const[x,y,r,a,b]=v,n=Math.max(2,Math.ceil(Math.abs(b-a)/6));for(let i=0;i<=n;i++){const t=(a+(b-a)*i/n)*Math.PI/180;d+=(i||d&&!d.endsWith('Z')&&Math.abs(b-a)<360?'L':'M')+p(x+r*Math.cos(t))+' '+p(y+r*Math.sin(t))}}}
+const g=s('svg',{viewBox:`0 0 ${W} ${W}`,role:'img','aria-label':'問題の図',style:'display:block;width:100%;max-width:340px;margin:auto'});g.append(s('path',{d,fill:'none',stroke:'#1d4f91','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'}));
+for(const l of(f.t||[]).slice(0,6)){if(!Array.isArray(l))continue;const e=s('text',{x:p(l[1]),y:p(l[2]),'font-size':22,'font-weight':700,fill:'#b8322a','text-anchor':'middle','dominant-baseline':'middle',stroke:'#fff','stroke-width':6,'paint-order':'stroke'});e.textContent=S(l[0],3);g.append(e)}
+const w=E('figure','fig');w.append(g);return w}
+function draw(){m.textContent='';const c=read(),a=E('article','c0');m.append(a);
+if(!c||!Array.isArray(c.c)||c.c.length!==4){a.append(E('p','','カードを読み取れませんでした。'));return}
+const math=!!c.fig||/^(図形|高[123])/.test(S(c.s,9));a.append(E('p','sub',S(c.s,20)),E('h3','',S(c.k,60)));document.title=S(c.k,60)||'学習カード';
+const f=fig(c.fig);if(f)a.append(f);
+if(c.ps){const b=E('div','ps');b.append(E('div','t',S(c.ps,700)));a.append(b)}
+if(c.tr){const d=E('details');d.append(E('summary','','和訳を見る'),E('div','ja',S(c.tr,400)));a.append(d)}
+if(c.e){a.append(E('h4','',math?'公式・手順':/百人一首/.test(c.s)?'歌':'本文'),E('p','',S(c.e,200)))}
+if(c.h)a.append(E('h4','','ヒント'),E('p','',S(c.h,100)));
+a.append(E('h4','','問題'));const q=E('div','q');q.append(E('p','qq',S(c.q,100)));const x=E('div');x.hidden=true;
+c.c.forEach((v,i)=>{const b=E('button');b.type='button';b.append(E('b','','アイウエ'[i]),S(v,60));b.onclick=()=>{if(!x.hidden)return;[...q.querySelectorAll('button')][c.a]?.classList.add('ok');if(i!==c.a)b.classList.add('ng');x.hidden=false};q.append(b)});a.append(q);
+x.append(E('h4','',math?'解き方':'解説'),E('p','',S(c.w,200)));if(math||/読解|百人一首|漢文/.test(c.s)){const l=E('a','go',math?'くわしい解き方を検索':'作品をくわしく検索');l.href='https://www.google.com/search?q='+encodeURIComponent(S(c.k,60)+(math?' 高校数学 解き方':' '+S(c.s,10)+' 解説'));x.append(l)}a.append(x)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
