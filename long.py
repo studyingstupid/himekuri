@@ -38,7 +38,7 @@ if __name__ == '__main__':
         x.pop('end'); out.append(x); print('○', x['g'], x['k'], n, '字')
     if bad: sys.exit(1)
     (R / 'lesson' / f'long-{d}.json').write_text(json.dumps({'date': d, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'ps': ' '.join(p['t'] for p in x['parts']), 'tr': ''.join(p['ja'] for p in x['parts'])} for x in out]
+    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for x in out]
     (R / 'lesson' / 'longnow.json').write_text(json.dumps({'date': d, 'items': now}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     days = sorted((f.stem[5:] for f in (R / 'lesson').glob('long-*.json')), reverse=True)
     (R / 'lesson' / 'long.json').write_text(json.dumps({'days': days}), encoding='utf-8')
