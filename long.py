@@ -1,9 +1,10 @@
 """英文精読（論文と難文）を書き出す。使い方: python3 -I long.py 日付 入力.json 原文のフォルダ
 入力 = 英文の配列。1本 = {g:"論文"か"難文", k:題（12字まで）, by:作者と作品, y:年, src:出典の説明, id:Gutenbergの番号, end:最後の数語,
- parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文], ask:{q,a}}
+ parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文], ask:{q,a},
+ ew:{ja:英作のお題（45字まで。本文の文の形を使って、身近な内容で）, key:使う形（40字まで）, en:手本（130字まで）, n:コツと別の言い方（90字まで）}}
 原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
 書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
-import json, sys, re, pathlib
+import json, sys, re, pathlib, random
 R = pathlib.Path(__file__).parent
 def load(root, i):
     fs = [f for f in (pathlib.Path(root) / str(i)).rglob('*.txt') if 'LICENSE' not in f.name.upper()]
@@ -33,12 +34,18 @@ if __name__ == '__main__':
         if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or int(x['y']) > 1928: e.append('q・w・k・g・y')
         if not 2 <= len(x['parts']) <= 10 or not all(p.get('ja') and p.get('n') for p in x['parts']): e.append('parts')
         if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4 or not all((x.get('ask') or {}).get(f) for f in 'qa'): e.append('intro・point・ask')
+        w = x.get('ew') or {}
+        if not all(w.get(f) for f in ('ja', 'key', 'en', 'n')) or len(w['ja']) > 45 or len(w['key']) > 40 or len(w['en']) > 130 or len(w['n']) > 90: e.append('ew')
         if e: bad += 1; print('×', x['k'], e); continue
         for p in x['parts']: p.pop('s')
         x.pop('end'); out.append(x); print('○', x['g'], x['k'], n, '字')
     if bad: sys.exit(1)
     (R / 'lesson' / f'long-{d}.json').write_text(json.dumps({'date': d, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for x in out]
+    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'n': i, 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for i, x in enumerate(out)]
+    # 英作は、英文のあいだのでたらめな場所に入れる（1本目は英文）
+    dice = random.Random(d); ews = [{'g': '英作', 'k': x['k'], 'n': i, 'ew': x['ew']} for i, x in enumerate(out)]; dice.shuffle(ews)
+    room = [i for i in range(len(now)) for _ in range(2)]; dice.shuffle(room)  # 1本の英文のあとに、続けて2つまで
+    for i, w in sorted(zip(room, ews), key=lambda x: -x[0]): now.insert(i + 1, w)
     (R / 'lesson' / 'longnow.json').write_text(json.dumps({'date': d, 'items': now}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     days = sorted((f.stem[5:] for f in (R / 'lesson').glob('long-*.json')), reverse=True)
     (R / 'lesson' / 'long.json').write_text(json.dumps({'days': days}), encoding='utf-8')
