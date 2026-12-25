@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>外国語の文法</title><link rel="stylesheet" href="style.css"><style>
+.gt{display:grid;gap:8px;margin:12px 0}.gt>button{display:block;width:100%;text-align:left;padding:10px 12px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;min-height:62px}
+.gt>button[aria-expanded=true]{border-color:#1f8a63;background:color-mix(in srgb,#1f8a63 12%,transparent)}.gt>button small{display:block;font-size:.8rem;opacity:.75}.gt>button b{font-size:1.2rem;overflow-wrap:anywhere}.gt i,.gd .big i{font-style:normal;color:#1f7a58}
+.gt.n5{gap:6px}.gt.n5>button{text-align:center;padding:8px 2px}.gt.n5>button b{font-size:1.5rem}
+.gd{border-left:4px solid #1f8a63;padding:4px 0 4px 14px;margin:14px 0}.gd .big{font-size:1.6rem;font-weight:700;margin:.2em 0}.gd p{margin:.35em 0}.gd .ex{font-size:1.15rem;font-weight:600}
+@media(prefers-color-scheme:dark){.gt i,.gd .big i{color:#7fe0b6}}
+</style></head><body><script src="lesson.js"></script><header><h1><small>外国語の文法</small></h1><nav><a href="./">今日の日めくり</a><a href="gram.html">文法の一覧</a></nav></header><main id="m"></main><script>
+// 外国語の文法。gram.html#言語-日付 で1回分、# なしで一覧。中身は gram/<言語>.json（gram.py が書く）
+const m=document.getElementById('m'),L={fr:['フランス語','fr-FR'],de:['ドイツ語','de-DE'],es:['スペイン語','es-ES'],zh:['中国語','zh-CN'],ru:['ロシア語','ru-RU'],la:['ラテン語',''],el:['古代ギリシア語','']};
+const get=l=>fetch('gram/'+l+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+// [ ] で囲んだ、変わる所に色をつける
+const put=(n,f)=>{for(const x of String(f).split(/(\[[^\]]*\])/))if(x)n.append(x[0]==='['?E('i','',x.slice(1,-1)):x);return n},bare=f=>f.replace(/[\[\]]/g,'');
+// 【 】で囲んだ、強く読む所を太字にする
+const yomi=p=>{const n=E('p','sub','読み：');for(const x of String(p).split(/(【[^】]*】)/))if(x)n.append(x[0]==='【'?E('b','',x.slice(1,-1)):x);return n};
+const say=(b,x,v)=>{const s=v&&speak(x,v);if(s)b.append(s)};
+function detail(c,v){const d=E('div','gd'),e=E('p','ex',c.ex);d.append(put(E('p','big'),c.f),yomi(c.p));say(d,bare(c.f),v);d.append(E('p','','意味：'+c.ja),E('p','',c.n),E('h5','','例文'),e,yomi(c.exp));say(d,c.ex,v);d.append(E('p','',c.exja));return d}
+function ask(z){const q=E('div','q'),w=E('p','',z.w);w.hidden=true;q.append(E('p','qq',z.q));const bs=z.c.map((t,i)=>{const b=E('button');b.type='button';b.append(E('b','','アイウエ'[i]),' '+t);b.onclick=()=>{bs.forEach((x,j)=>{x.disabled=true;if(j===z.a)x.classList.add('ok')});if(i!==z.a)b.classList.add('ng');w.hidden=false;w.textContent=(i===z.a?'正解。':'正解は「'+z.c[z.a]+'」。')+z.w};q.append(b);return b});q.append(w);return q}
+let run=0;
+async function draw(){const me=++run,h=location.hash.match(/^#([a-z]{2})-(\d{4}-\d\d-\d\d)$/);
+if(!h||!L[h[1]]){document.title='外国語の文法';const all=await Promise.all(Object.keys(L).map(async l=>[l,await get(l)]));if(me!==run)return;m.textContent='';for(const[l,b]of all){if(!b.length)continue;const a=E('article');a.append(E('h3','',L[l][0]));for(const x of b.slice().reverse()){const p=E('p'),g=E('a','go',x.k);g.href='#'+l+'-'+x.d;p.append(g);a.append(p)}m.append(a)}if(!m.children.length)m.append(E('p','','まだありません。'));return}
+const b=await get(h[1]);if(me!==run)return;const x=b.find(y=>y.d===h[2]),a=E('article','c0'),v=L[h[1]][1];m.textContent='';m.append(a);if(!x){a.append(E('p','','この文法は見つかりませんでした。'));return}
+document.title=x.k;a.append(E('p','sub',L[h[1]][0]+'の文法'),E('h3','',x.k));const g=E('div','goal');g.append(E('b','','ねらい：'),x.goal);a.append(g,E('h4','','形の図'),E('p','',x.fig.cap),E('p','sub','形を押すと、読み・意味・例文がすぐ下に開きます。'));
+const t=E('div','gt'+(x.fig.cols>2?' n5':'')),n=x.fig.cols;t.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';let open=null,box=null;
+x.fig.cells.forEach((c,i)=>{const k=E('button');k.type='button';k.setAttribute('aria-expanded','false');k.append(E('small','',c.h),put(E('b'),c.f));k.onclick=()=>{const was=open===k;if(open)open.setAttribute('aria-expanded','false');if(box)box.remove();open=box=null;if(was)return;open=k;k.setAttribute('aria-expanded','true');box=detail(c,v);box.style.gridColumn='1/-1';const r=Math.min(x.fig.cells.length,(Math.floor(i/n)+1)*n)-1;t.querySelectorAll(':scope>button')[r].after(box);box.scrollIntoView({behavior:'smooth',block:'nearest'})};t.append(k)});a.append(t);
+a.append(E('h4','','順を追って'));x.steps.forEach((s,i)=>{const o=E('section','step'),q=E('h5');q.append(E('i','',i+1),s.h);o.append(q);paras(o,s.t);a.append(o)});
+a.append(E('h4','','英語とくらべる'));const c=E('div','goal');c.append(E('p','','英語：'+x.en.a),E('p','',L[h[1]][0]+'：'+x.en.b));say(c,x.en.b,v);c.append(E('p','',x.en.n));a.append(c,E('h4','','練習'));x.quiz.forEach(z=>a.append(ask(z)));
+if(!v)a.append(E('p','sub',L[h[1]][0]+'は、iPhoneに声がないので読み上げはありません。カタカナの太字を強く読んでください。'));
+const o=b.filter(y=>y!==x);if(o.length){const r=E('article');r.append(E('h3','','これまでの'+L[h[1]][0]));o.reverse().forEach(y=>{const p=E('p'),g=E('a','go',y.k);g.href='#'+h[1]+'-'+y.d;p.append(g);r.append(p)});m.append(r)}scrollTo(0,0)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
