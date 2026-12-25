@@ -21,11 +21,22 @@ body.full #views{top:env(safe-area-inset-top)}
 #views iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#cfe0ea}
 #views iframe.on{display:block}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#1f3a68;pointer-events:none}
+#ev{position:fixed;left:0;right:0;bottom:0;z-index:9;max-height:52%;overflow:auto;-webkit-overflow-scrolling:touch;background:#fffdf8;color:#1b2430;border-radius:16px 16px 0 0;box-shadow:0 -4px 18px #0005;padding:0 16px calc(env(safe-area-inset-bottom) + 14px);font-size:16px;line-height:1.75}
+#ev[hidden]{display:none}#ev.min{max-height:calc(env(safe-area-inset-bottom) + 58px);overflow:hidden}
+#ev .top{position:sticky;top:0;background:#fffdf8;display:flex;align-items:center;gap:8px;padding:10px 0 6px;border-bottom:1px solid #e3ddcf}
+#ev .top b{flex:1;font-size:18px;line-height:1.35}#ev .yr{color:#b8322a}
+#ev .top button{border:1px solid #c9c2b2;background:#fff;color:#1f3a68;border-radius:18px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;white-space:nowrap}
+#ev h4{margin:14px 0 2px;font-size:14px;color:#1d4f91}#ev p{margin:0}#ev .now{background:#eaf1fb;border-radius:10px;padding:8px 12px;margin-top:4px}
+#ev dl{margin:4px 0 0}#ev dt{font-weight:700;margin-top:6px}#ev dd{margin:0 0 0 1em;font-size:15px}
+#ev .go a{display:block;padding:9px 0;border-bottom:1px solid #eee7d8;color:#1d4f91;text-decoration:none}#ev .go a.on{color:#1b2430;font-weight:700}
+@media (min-width:800px){#ev{left:auto;right:12px;bottom:12px;width:400px;max-height:70%;border-radius:16px}}
+@media (prefers-color-scheme:dark){#ev,#ev .top{background:#1b2027;color:#e9edf2}#ev .top,#ev .go a{border-color:#36404c}#ev .top button{background:#28303a;color:#bcd4f5;border-color:#45505e}#ev h4,#ev .go a{color:#9cc2f5}#ev .go a.on{color:#e9edf2}#ev .now{background:#243244}#ev .yr{color:#ff9d92}}
 </style>
 </head>
 <body>
 <div id="bar"><button class="tab" onclick="history.length>1?history.back():location.href='../'">← 日めくり</button><button class="tab" data-v="world">🌏 世界史</button><button class="tab" data-v="jhistory">🏯 日本史</button><button class="tab" data-v="geo">🗾 地理</button><button id="hide" title="タブをかくす">▲</button></div>
 <button id="show">▼ 世界史・日本史・地理</button>
+<section id="ev" hidden></section>
 <div id="views"><div id="loading">読み込み中…</div></div>
 <script>
 // 3つの地図は別々のページ（world.html／jhist.html／geo.html）のまま。開いたタブだけ読み込み、一度開いたものは状態を保ったまま切り替える
@@ -33,11 +44,23 @@ const V={world:'world.html',jhistory:'jhist.html',geo:'geo.html'};
 const frames={},box=document.getElementById('views'),ld=document.getElementById('loading');
 function go(v,push){let y='';[v,y]=String(v||'').split('/');if(!V[v])v='world';
  if(!frames[v]){const f=document.createElement('iframe');f.src=V[v]+(/^-?\d+$/.test(y||'')?'?y='+y:'');f.title=v;ld.style.display='flex';f.onload=()=>{if(f.classList.contains('on'))ld.style.display='none'};box.appendChild(f);frames[v]=f}
- else ld.style.display='none';
+ else{ld.style.display='none';if(/^-?\d+$/.test(y||''))try{const w=frames[v].contentWindow,s=w.document.getElementById('slider');let n=+y;if(s)n=Math.max(+s.min,Math.min(+s.max,n));w.setY(typeof w.yr==='function'?w.yr(n):n)}catch(e){}}
+ event(v,y);
  Object.entries(frames).forEach(([k,f])=>f.classList.toggle('on',k===v));
  document.querySelectorAll('#bar button.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  try{localStorage.setItem('mapTab',v)}catch(e){}
  if(push&&location.hash!=='#'+v)location.hash=v}
+// その年の出来事の説明（map/ev/j世紀.json＝日本史、w世紀.json＝世界史）。地図の下に重ねる
+const ev=document.getElementById('ev'),el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n},yn=y=>y<0?'前'+-y:''+y;let turn=0;
+async function event(v,y){const k=v==='jhistory'?'j':v==='world'?'w':'',my=++turn;if(!k||!/^-?\d+$/.test(y||'')){ev.hidden=true;return}y=+y;
+ const c=Math.floor(y/100),get=n=>fetch('ev/'+k+n+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]),l=(await Promise.all([get(c-1),get(c),get(c+1)])).flat();if(my!==turn)return;
+ const now=l.filter(x=>x.y===y);if(!now.length){ev.hidden=true;return}
+ ev.textContent='';ev.hidden=false;ev.classList.remove('min');now.forEach((x,i)=>{const h=el('div','top'),b=el('b');b.append(el('span','yr',yn(x.y)+'年'),' '+x.e);h.append(b);
+  if(!i){const z=el('button','','地図を見る');z.type='button';z.onclick=()=>{const m=ev.classList.toggle('min');z.textContent=m?'説明を読む':'地図を見る';ev.scrollTop=0};h.append(z)}
+  ev.append(h);for(const[t,f]of[['きっかけ','a'],['何が起きたか','b'],['その後・つながり','c']])ev.append(el('h4','',t),el('p',f==='b'?'now':'',x[f]));
+  if(x.w.length){const d=el('dl');for(const[w,m]of x.w)d.append(el('dt','',w),el('dd','',m));ev.append(el('h4','','用語'),d)}
+  const g=el('div','go');for(const[t,u]of[['百科事典でさがす（Wikipedia）','https://ja.wikipedia.org/w/index.php?search='],['絵や写真をさがす','https://www.google.com/search?udm=2&q=']]){const a=el('a','',t+' ›');a.href=u+encodeURIComponent(x.e.replace(/＝/g,'・'));a.target='_blank';a.rel='noopener';g.append(a)}ev.append(el('h4','','もっと知る'),g)});
+ const i=l.indexOf(now[0]),j=l.indexOf(now[now.length-1]),near=l.slice(Math.max(0,i-3),j+4),g=el('div','go');for(const x of near){const a=el('a',x.y===y?'on':'',yn(x.y)+'年　'+x.e);a.href='#'+v+'/'+x.y;g.append(a)}ev.append(el('h4','','前後の出来事'),g);ev.scrollTop=0}
 document.querySelectorAll('#bar button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v,true));
 const full=on=>{document.body.classList.toggle('full',on);try{localStorage.setItem('mapFull',on?'1':'')}catch(e){}};
 document.getElementById('hide').onclick=()=>full(true);document.getElementById('show').onclick=()=>full(false);
