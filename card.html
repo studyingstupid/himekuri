@@ -1,12 +1,6 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>学習カード</title><link rel="stylesheet" href="style.css"><style>
-.goal{background:var(--tint);border-radius:8px;padding:12px 14px}.step{border-top:1px solid var(--rule);padding:14px 0 4px}.step h5{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:18px;line-height:1.4}
-.step h5 i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ac);color:var(--card);font-style:normal;font-size:16px}
-.fm{white-space:pre-line;margin:6px 0 12px;padding:10px 14px;border-left:4px solid var(--ac);background:var(--tint);border-radius:0 8px 8px 0;font-size:20px;font-weight:700;line-height:1.7}
-.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;font-size:.85em}.fr span+span{border-top:2px solid}.fr span{padding:1px 4px}
-.nx{width:100%;min-height:50px;margin:10px 0 4px;border:0;border-radius:25px;background:var(--ac);color:var(--card);font-weight:700}.al{display:block;margin:4px auto;min-height:44px;padding:0 16px;border:0;background:none;color:var(--ac);font-size:15px}[hidden]{display:none!important}
-</style></head><body><header><h1><small>学習カード</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>学習カード</title><link rel="stylesheet" href="style.css"></head><body><script src="lesson.js"></script><header><h1><small>学習カード</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
 // ウィジェットのカードのうち、日めくりに項目が無いもの（図形・読解など）を1枚だけ表示する。中身はリンクの # の後ろに入っている
-const E=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n},S=(v,n)=>typeof v==='string'?v.slice(0,n):'',m=document.getElementById('m'),N='http://www.w3.org/2000/svg';
+const S=(v,n)=>typeof v==='string'?v.slice(0,n):'',m=document.getElementById('m'),N='http://www.w3.org/2000/svg';
 function read(){try{const b=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){return null}}
 function fig(f){if(!f||!Array.isArray(f.d))return null;const W=340,P=30,k=W-2*P,s=(n,a)=>{const e=document.createElementNS(N,n);for(const i in a)e.setAttribute(i,a[i]);return e},p=v=>(P+v*k).toFixed(1);let d='';
 for(const q of f.d.slice(0,30)){if(!Array.isArray(q)||!q.slice(1).every(Number.isFinite))continue;const[o,...v]=q;if(o==='Z')d+='Z';else if('MLQC'.includes(o))d+=o+v.map(p).join(' ');
@@ -15,18 +9,6 @@ const g=s('svg',{viewBox:`0 0 ${W} ${W}`,role:'img','aria-label':'問題の図',
 for(const l of(f.t||[]).slice(0,6)){if(!Array.isArray(l))continue;const e=s('text',{x:p(l[1]),y:p(l[2]),'font-size':22,'font-weight':700,fill:'#b8322a','text-anchor':'middle','dominant-baseline':'middle',stroke:'#fff','stroke-width':6,'paint-order':'stroke'});e.textContent=S(l[0],3);g.append(e)}
 const w=E('figure','fig');w.append(g);return w}
 const id=(k,q)=>{let h=2166136261;for(const c of k+'|'+q)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h};
-// 式の {上/下} を分数にする
-function fm(x){const n=E('div','fm');for(const t of x.split(/(\{[^{}\/]+\/[^{}\/]+\})/)){const g=/^\{(.+)\/(.+)\}$/.exec(t);if(g){const f=E('span','fr');f.append(E('span','',g[1]),E('span','',g[2]));n.append(f)}else n.append(t)}return n}
-const pic=(v,alt)=>{const f=E('figure','fig'),i=E('img');i.src='data:image/svg+xml,'+encodeURIComponent(v);i.alt=alt||'';f.append(i);return f};
-const paras=(b,x)=>{for(const p of String(x).split('\n'))b.append(E('p','',p))};
-// 手順を追った解説（lesson/番号.json）。1手ずつ開く
-function lesson(l,box){box.append(E('h4','','手順を追って解く'));const g=E('div','goal');g.append(E('b','','ねらい：'),l.goal);box.append(g);
-if(l.words&&l.words.length){const d=E('details'),w=E('dl');d.append(E('summary','','ことばと記号の意味'));for(const x of l.words)w.append(E('dt','',x.w),E('dd','',x.m));d.append(w);box.append(d)}
-const st=l.steps.map((x,i)=>{const s=E('section','step'),h=E('h5');h.append(E('i','',i+1),x.h);s.append(h);if(x.svg)s.append(pic(x.svg,x.alt));paras(s,x.p);if(x.m)s.append(fm(x.m));s.hidden=i>0;box.append(s);return s});
-const nx=E('button','nx'),al=E('button','al','全部いっぺんに見る'),end=E('div');let n=1;end.hidden=true;nx.type=al.type='button';
-if(l.try){end.append(E('h4','','もう1問'),E('p','qq',l.try.q));const d=E('details');d.append(E('summary','','答えと考え方'),E('p','',l.try.a),E('p','',l.try.how));end.append(d)}
-const lab=()=>{nx.textContent='次の手順へ（'+n+'／'+st.length+'）';if(n>=st.length){nx.hidden=al.hidden=true;end.hidden=false}};
-nx.onclick=()=>{const s=st[n++];s.hidden=false;lab();s.scrollIntoView({behavior:'smooth',block:'start'})};al.onclick=()=>{st.forEach(s=>s.hidden=false);n=st.length;lab()};lab();box.append(nx,al,end)}
 function draw(){m.textContent='';const c=read(),a=E('article','c0');m.append(a);
 if(!c||!Array.isArray(c.c)||c.c.length!==4){a.append(E('p','','カードを読み取れませんでした。'));return}
 const math=!!c.fig||/^(図形|高[123])/.test(S(c.s,9));a.append(E('p','sub',S(c.s,20)),E('h3','',S(c.k,60)));document.title=S(c.k,60)||'学習カード';

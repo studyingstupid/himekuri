@@ -27,7 +27,7 @@ def rich(t, ws=()):  # 用語・年代・作品名・見出し語に色をつけ
     return head + o + E(t[i:]).replace('\n', '<br>')
 def paras(t, cls='d', ws=()):  # 「／」を段落の切れ目にする
     out, buf, dep = [], '', 0
-    t = re.sub(r'(?<=[0-9A-Za-z])／(?=[0-9A-Za-z])', '\1', str(t or ''))  # 分数の「／」は段落にしない
+    t = re.sub(r'(?<=[0-9A-Za-z])／(?=[0-9A-Za-z])|(?<=\))／(?=\()', '\1', str(t or ''))  # 分数の「／」は段落にしない
     for ch in re.sub(r'\n{2,}', '\0', t):
         dep = max(0, dep + (ch in '（(「『') - (ch in '）)」』'))
         if ch == '\0' or (ch == '／' and not dep): out.append(buf); buf = ''; dep = 0
@@ -98,6 +98,7 @@ def review(date, base):  # 1・3・7・14・30日前の問題から5問
     return o
 def item(n, x, ex={}, base=''):
     o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
+    if re.match('数学|化学|物理|生物|地学|情報', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     fg = (ex.get('fig') or {}).get(str(n)) or {}
     if isinstance(fg, dict) and str(fg.get('svg') or '').startswith('<svg'):
         sv = fg['svg'] if 'xmlns=' in fg['svg'][:300] else fg['svg'].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
@@ -149,7 +150,7 @@ def english(e):
     return o
 def words(sub, groups): return ''.join(f'<article><p class="sub">{sub}</p><h3>{E(g.get("name"))}</h3>{terms(g.get("items"), "").replace("<h4></h4>", "")}</article>' for g in groups or [])
 def page(day, eng, cfg, base, days):
-    G = [re.sub(r'（.*?）', '', g) for g in cfg['groups']]; sec = {i: '' for i in range(len(G))}; ex = extra(day['date'])
+    G = [re.sub(r'（.*?）', '', g) for g in cfg['groups']]; sec = {i: '' for i in range(len(G))}; ex = dict(extra(day['date']), date=day['date'])
     gr = {s['name']: s.get('group', len(G) - 1) for s in cfg['subjects']}
     for n, x in enumerate(day.get('items') or []):
         if x.get('key') != '（準備中）': sec[gr.get(x.get('subject'), len(G) - 1)] += item(n, x, ex, base)
@@ -170,7 +171,7 @@ def page(day, eng, cfg, base, days):
     chips = ''.join(f'<button type="button" class="c{i % 9}" data-g="{k}">{E(t)}</button>' for i, (k, t, b) in enumerate(tabs))
     body = ''.join(f'<section id="{k}" class="c{i % 9}" hidden>{b}</section>' for i, (k, t, b) in enumerate(tabs))
     here = os.path.dirname(os.path.abspath(__file__)); rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()
-    return f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>日めくり {int(m)}月{int(dd)}日</title><style>{rd("style.css")}</style></head><body><header><h1>{int(m)}<small>月</small>{int(dd)}<small>日（{wd}）</small></h1><nav>{nav}</nav></header><div id="tabs">{chips}</div><main>{body}</main><script>{rd("app.js")}</script></body></html>'
+    return f'<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>日めくり {int(m)}月{int(dd)}日</title><style>{rd("style.css")}</style></head><body><header><h1>{int(m)}<small>月</small>{int(dd)}<small>日（{wd}）</small></h1><nav>{nav}</nav></header><div id="tabs">{chips}</div><main>{body}</main><script src="{base}lesson.js"></script><script>{rd("app.js")}</script></body></html>'
 def main():
     day, eng, cfg = map(load, sys.argv[1:4])
     if not day or not re.fullmatch(r'\d{4}-\d\d-\d\d', day.get('date', '')) or not day.get('items'): sys.exit('day の中身がありません')

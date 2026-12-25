@@ -34,3 +34,10 @@ ul{margin:0;padding-left:1.3em}li{margin:4px 0}
 #tabs button{border-color:var(--ac);color:var(--ac)}#tabs button[aria-pressed=true]{color:var(--card)}
 h4{color:var(--ac)}dt{color:var(--ac)}a.go{display:inline-block;min-height:44px;padding:7px 16px;border-radius:22px;background:var(--tint);color:var(--ac);font-weight:700;text-decoration:none}
 .fig{padding:10px;border:1px solid var(--rule);border-radius:8px;background:#fff}.fig img{width:100%}.fig figcaption{color:#51606e}
+
+.goal{background:var(--tint);border-radius:8px;padding:12px 14px}.step{scroll-margin-top:64px;border-top:1px solid var(--rule);padding:14px 0 4px}.step h5{display:flex;gap:10px;align-items:center;margin:0 0 8px;font-size:18px;line-height:1.4}
+.step h5 i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ac);color:var(--card);font-style:normal;font-size:16px}
+.fm{white-space:pre-line;margin:6px 0 12px;padding:10px 14px;border-left:4px solid var(--ac);background:var(--tint);border-radius:0 8px 8px 0;font-size:20px;font-weight:700;line-height:1.7}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;font-size:.85em}.fr span+span{border-top:2px solid}.fr span{padding:1px 4px}
+.nx{width:100%;min-height:50px;margin:10px 0 4px;border:0;border-radius:25px;background:var(--ac);color:var(--card);font-weight:700}.al{display:block;margin:4px auto;min-height:44px;padding:0 16px;border:0;background:none;color:var(--ac);font-size:15px}[hidden]{display:none!important}
+.les h4{margin-top:4px}

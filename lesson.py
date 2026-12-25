@@ -1,18 +1,19 @@
 """図形カードの「手順を追った解説」を書き出す。使い方: python3 -I lesson.py 入力.json（解説の配列）
 解説1つ = {k, q, c:[選択肢4つ], a, goal, words:[{w,m}], steps:[{h,p,m?,svg?,alt?}], wrong:{"番号":文}, try:{q,a,how}}
-p の中の改行は段落、m は式。式の {上/下} は分数になる。書き出し先は lesson/<番号>.json（番号は 題名|問い から決まる）"""
+p の中の改行は段落、m は式。式の {上/下} は分数になる。書き出し先は lesson/<番号>.json（番号は 題名|問い から決まる）
+日めくりの理系の項目は python3 -I lesson.py --items 日付 入力.json（{"項目の番号": 解説}。q・c・a・wrong は要らない）→ lesson/items-日付.json"""
 import json, sys, pathlib, xml.dom.minidom as X
 R = pathlib.Path(__file__).parent
 def hid(k, q):
     h = 2166136261
     for ch in k + '|' + q: h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
     return str(h)
-def check(l):
+def check(l, item=False):
     e = []
-    for f in ('k', 'q', 'goal'): 
+    for f in ('k', 'goal') if item else ('k', 'q', 'goal'):
         if not isinstance(l.get(f), str) or not l[f].strip(): e.append(f + ' が無い')
-    if l.get('a') not in (0, 1, 2, 3): e.append('a が 0〜3 でない')
-    if not isinstance(l.get('c'), list) or len(l['c']) != 4: e.append('c が4つでない')
+    if not item and l.get('a') not in (0, 1, 2, 3): e.append('a が 0〜3 でない')
+    if not item and (not isinstance(l.get('c'), list) or len(l['c']) != 4): e.append('c が4つでない')
     st = l.get('steps') or []
     if not 3 <= len(st) <= 8: e.append('steps は3〜8')
     for i, s in enumerate(st):
@@ -28,6 +29,14 @@ def check(l):
     if not all(t.get(z) for z in ('q', 'a', 'how')): e.append('try が無い')
     if any(k not in '0123' or int(k) == l.get('a') for k in (l.get('wrong') or {})): e.append('wrong の番号')
     return e
+if __name__ == '__main__' and sys.argv[1] == '--items':
+    d = sys.argv[2]; new = json.load(open(sys.argv[3], encoding='utf-8')); f = R / 'lesson' / f'items-{d}.json'
+    old = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}; bad = 0
+    for n, l in new.items():
+        e = check(l, True)
+        if e or not n.isdigit(): bad += 1; print('×', n, l.get('k'), e)
+        else: old[n] = l; print('○', n, l['k'])
+    f.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); print('合計', len(old)); sys.exit(1 if bad else 0)
 if __name__ == '__main__':
     ls = json.load(open(sys.argv[1], encoding='utf-8')); bad = 0
     for l in ls:
