@@ -168,7 +168,7 @@ def page(day, eng, cfg, base, days):
     d = day['date']; y, m, dd = d.split('-'); import datetime
     wd = '月火水木金土日'[datetime.date.fromisoformat(d).weekday()]
     i = days.index(d); prev = days[i - 1] if i else ''; nxt = days[i + 1] if i + 1 < len(days) else ''
-    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '<!--next-->') + f'<a href="{base}long.html">英文精読</a><a href="{base}gram.html">文法</a>'
+    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '<!--next-->') + f'<a href="{base}long.html">英文精読</a><a href="{base}gram.html">文法</a><a href="{base}sci.html">理系の公式</a>'
     chips = ''.join(f'<button type="button" class="c{i % 9}" data-g="{k}">{E(t)}</button>' for i, (k, t, b) in enumerate(tabs))
     body = ''.join(f'<section id="{k}" class="c{i % 9}" hidden>{b}</section>' for i, (k, t, b) in enumerate(tabs))
     here = os.path.dirname(os.path.abspath(__file__)); rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()

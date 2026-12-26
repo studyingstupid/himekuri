@@ -8,9 +8,10 @@ const paras=(b,x)=>{for(const p of String(x).split('\n'))b.append(E('p','',p))};
 // まず覚える（公式・言葉）と、例題（1つ目は開いたまま、2つ目は考えてから開く）
 function keys(l,box){if(!l.keys||!l.keys.length)return;box.append(E('h4','','まず覚える'));const g=E('div','ks');for(const x of l.keys){const a=E('div','k1');a.append(E('span','kk',x.k),fm(x.f),E('p','kt',x.t.replace(/\n/g,'')));if(x.m)a.append(E('p','',x.m));g.append(a)}box.append(g)}
 function exs(l,box){if(!l.ex||!l.ex.length)return;box.append(E('h4','','例題を解く'));l.ex.forEach((x,i)=>{const a=E('section','ex'),q=E('p','exq');q.append(E('b','','例題'+(i+1)),x.q);a.append(q);const w=i?E('details'):E('div');if(i)w.append(E('summary','','解き方を見る'));const o=E('ol');for(const s of x.s){const y=E('li');paras(y,s.p);if(s.m)y.append(fm(s.m));o.append(y)}const r=E('p','exa');r.append(E('b','','答え'),x.a);w.append(o,r);a.append(w);box.append(a)})}
-function lesson(l,box){keys(l,box);box.append(E('h4','',l.c?'手順を追って解く':l.keys?'なぜそうなるのか':'順を追って分かる'));const g=E('div','goal');g.append(E('b','','ねらい：'),l.goal);box.append(g);
+function lesson(l,box){keys(l,box);box.append(E('h4','',l.c?'手順を追って解く':l.keys?'解説':'順を追って分かる'));const g=E('div','goal');g.append(E('b','','ねらい：'),l.goal);box.append(g);
 if(l.words&&l.words.length){const d=E('details'),w=E('dl');d.append(E('summary','','ことばと記号の意味'));for(const x of l.words)w.append(E('dt','',x.w),E('dd','',x.m));d.append(w);box.append(d)}
-const st=l.steps.map((x,i)=>{const s=E('section','step'),h=E('h5');h.append(E('i','',i+1),x.h);s.append(h);if(x.svg)s.append(pic(x.svg,x.alt));paras(s,x.p);if(x.m)s.append(fm(x.m));s.hidden=i>0;box.append(s);return s});
+const st=l.steps.map((x,i)=>{const s=E('section','step'),h=E('h5');if(l.keys)h.append(x.h);else h.append(E('i','',i+1),x.h);s.append(h);if(x.svg)s.append(pic(x.svg,x.alt));paras(s,x.p);if(x.m)s.append(fm(x.m));s.hidden=!l.keys&&i>0;box.append(s);return s});
+if(l.keys){exs(l,box);const m=E('p'),a=E('a','go',(l.sub||'理系')+'の公式をもっと学ぶ');a.href=(box.dataset.b||'')+'sci.html#'+encodeURIComponent(l.sub||'');m.append(a);box.append(m);return}
 const nx=E('button','nx'),al=E('button','al','全部いっぺんに見る'),end=E('div');let n=1;end.hidden=true;nx.type=al.type='button';
 const lab=()=>{nx.textContent='次の手順へ（'+n+'／'+st.length+'）';if(n>=st.length){nx.hidden=al.hidden=true;end.hidden=false}};
 nx.onclick=()=>{const s=st[n++];s.hidden=false;lab();s.scrollIntoView({behavior:'smooth',block:'start'})};al.onclick=()=>{st.forEach(s=>s.hidden=false);n=st.length;lab()};lab();box.append(nx,al,end);exs(l,box)}

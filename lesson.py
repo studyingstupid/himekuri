@@ -83,6 +83,8 @@ if __name__ == '__main__' and sys.argv[1] == '--items':
         else: old[n] = l; print('○', n, l['k'])
     f.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); ks = {n: {'s': l['sub'], 'k': l['k'], 'c': [{z: x[z] for z in 'kft'} for x in l['keys']]} for n, l in old.items() if l.get('keys')}
     if ks: (R / 'lesson' / f'keys-{d}.json').write_text(json.dumps(ks, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    g = R / 'sci' / 'days.json'; dd = json.loads(g.read_text(encoding='utf-8')) if g.exists() else {}  # sci.html の一覧に出す、日めくりの解説
+    if ks: dd[d] = [[n, v['s'], v['k']] for n, v in ks.items()]; g.write_text(json.dumps(dd, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('合計', len(old), '覚えるもの', len(ks)); sys.exit(1 if bad else 0)
 if __name__ == '__main__':
     ls = json.load(open(sys.argv[1], encoding='utf-8')); bad = 0

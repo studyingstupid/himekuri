@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>理系の公式と解説</title><link rel="stylesheet" href="style.css"><style>
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.jump a{padding:9px 14px;border:1px solid var(--rule);border-radius:20px;text-decoration:none;font-weight:700}
+.li{display:block;padding:12px 0;border-top:1px solid var(--rule);color:inherit;text-decoration:none}.li b{display:block;color:var(--ac);font-size:17px}.li span{white-space:pre-line}.li small{color:var(--ink2);font-size:13px}
+article{scroll-margin-top:12px}.big .fm{font-size:24px}.miss{border-left:4px solid var(--ng);padding:4px 0 4px 14px}
+.nav2{margin-top:18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style></head><body><script src="lesson.js"></script><header><h1><small>理系の公式と解説</small></h1><nav><a href="./">今日の日めくり</a><a href="sci.html">公式の一覧</a></nav></header><main id="m"></main><script>
+// 理系の公式と解説。sci.html#m2-deriv で1項目、sci.html#数学II でその科目の一覧、# なしで全部。中身は sci/<印>.json（sci.py が書く）
+const m=document.getElementById('m'),S={m1:'数学I',ma:'数学A',m2:'数学II',mb:'数学B',m3:'数学III',mc:'数学C',ch:'化学',ph:'物理',bi:'生物',ge:'地学',it:'情報I'};
+const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),one=f=>f.replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g,'$1/$2');
+const sec=(a,h)=>a.append(E('h4','',h));let run=0;
+async function draw(){const me=++run,h=decodeURIComponent(location.hash.slice(1)),p=h.split('-')[0];
+if(h.includes('-')&&S[p]){const b=await J('sci/'+p+'.json')||[];if(me!==run)return;const i=b.findIndex(x=>x.id===h),x=b[i],a=E('article','c0');m.textContent='';m.append(a);
+if(!x){a.append(E('p','','この項目は見つかりませんでした。'));return}
+document.title=x.n;a.append(E('p','sub',x.s+'・'+x.k),E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g);
+sec(a,'解説');if(x.svg)a.append(pic(x.svg,x.alt));for(const y of x.why)a.append(E('p','',y));
+sec(a,'記号と言葉');const w=E('dl');for(const y of x.words)w.append(E('dt','',y.w),E('dd','',y.m));a.append(w);
+exs(x,a);sec(a,'まちがえやすい所');a.append(E('p','miss',x.miss));
+sec(a,'いっしょに覚える');const k=E('div','ks');for(const y of x.rel){const d=E('div','k1');d.append(fm(y.f),E('p','',y.t));k.append(d)}a.append(k);
+const n=E('p','nav2');for(const[y,l]of[[b[i-1],'← '],[b[i+1],'']])if(y){const o=E('a','go',l+y.n+(l?'':' →'));o.href='#'+y.id;n.append(o)}a.append(n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
+document.title='理系の公式と解説';const[ks,dd]=await Promise.all([J('sci/keys.json'),J('sci/days.json')]);if(me!==run)return;m.textContent='';
+const j=E('div','jump');m.append(j);let to=null;const days=Object.entries(dd||{}).sort((a,b)=>a[0]<b[0]?1:-1);
+for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.flatMap(([t,v])=>v.filter(x=>x[1]===s).map(x=>[t,...x]));if(!l.length&&!d.length)continue;
+const a=E('article','c0');a.append(E('h3','',s));if(s===h)to=a;const o=E('a','',s);o.href='#'+s;j.append(o);
+for(const x of l){const c=E('a','li');c.href='#'+x[0];c.append(E('b','',x[2]),E('span','',one(x[4])));a.append(c)}
+if(d.length)a.append(E('h4','','日めくりで学んだ項目'));for(const x of d){const c=E('a','li');c.href='d/'+x[0]+'.html#item-'+x[1];c.append(E('b','',x[3]),E('small','',x[0].slice(5).replace('-','/')+'の日めくり'));a.append(c)}m.append(a)}
+if(!m.querySelector('article'))m.append(E('p','','まだありません。'));if(to)to.scrollIntoView();else scrollTo(0,0)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
