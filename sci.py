@@ -1,7 +1,8 @@
 """理系の「公式と解説」（sci.html とウィジェット「すきま学習」）に項目を足す。使い方: python3 -I sci.py 入力.json（項目の配列）。python3 -I sci.py list で、今ある項目の一覧
+必修コース（高校の理数11科目を、初歩から大学入試レベルまで毎日1つずつ）：順番は sci/course.json。python3 -I sci.py next 日付 で、その日の11個（id・名前・もうあるか）。書いて足したあと python3 -I sci.py must 日付 で、その日の必修を sci/must.json に記録する（11個そろわないと×）
 項目1つ = {id, s, n, k, f, t, g?, why, svg?, alt?, words, ex, miss, rel, d}
- id：科目の印-英小文字と数字（例 m2-deriv）。印は m1 数学I、ma 数学A、m2 数学II、mb 数学B、m3 数学III、mc 数学C、ch 化学、ph 物理、bi 生物、ge 地学、it 情報I。s：科目名
- n：項目の名前（20字まで）。k：公式・きまり・言葉。f：覚える形（ウィジェットの1枚。1〜3行、1行の幅9まで。分数は {上/下} で1行だけ、分数の中に x² などの小さい数字は使えない）
+ id：科目の印-英小文字と数字（例 m2-deriv。必修は next が出す id をそのまま使う）。印は m1 数学I、ma 数学A、m2 数学II、mb 数学B、m3 数学III、mc 数学C、ch 化学、ph 物理、bi 生物、ge 地学、it 情報I。s：科目名
+ n：項目の名前（20字まで）。k：公式・きまり・言葉・記号・計算。f：覚える形（ウィジェットの1枚。1〜3行、1行の幅9まで。分数は {上/下} で1行だけ、分数の中に x² などの小さい数字は使えない）
  t：短い説明（2行まで、1行の幅9.3まで。f が3行なら1行）。g：ページに大きく出す正式な形（f と違うときだけ）
  why：解説の段落（2〜4個、1つ30〜200字）。words：[{w,m}] 記号と言葉。ex：例題2つ [{q, s:[{p,m?}], a}]。miss：まちがえやすい所。rel：[{f,t}] いっしょに覚える公式（1〜4個）
  d：足した日。書き出し先は sci/<印>.json（ページ用）と sci/keys.json（ウィジェット用の短い一覧）"""
@@ -15,9 +16,10 @@ def check(x):
     e = []; p = str(x.get('id', '')).split('-')[0]
     if not re.fullmatch(r'[a-z0-9]{2}-[a-z0-9]+', str(x.get('id'))) or SUB.get(p) != x.get('s'): e.append('id と s')
     if not x.get('n') or len(x['n']) > 20: e.append('n')
-    if x.get('k') not in ('公式', 'きまり', '言葉'): e.append('k')
+    if x.get('k') not in ('公式', 'きまり', '言葉', '記号', '計算'): e.append('k')
     f, t = str(x.get('f') or ''), str(x.get('t') or ''); fl = [re.sub(r'\{([^{}/]+)/([^{}/]+)\}', lambda g: max(g[1], g[2], key=wide), y) for y in f.split('\n')]
     if not f or len(fl) > 3 or max(map(wide, fl)) > 9: e.append(f'f が長い {[round(wide(y), 1) for y in fl]}')
+    if any(y.count('{') > 1 and '/' in y for y in f.split('\n')): e.append('f の1行に分数は1つまで（多いときは a/b と書き、g に正式な形）')
     if re.search(r'\{[^{}]*[⁰¹²³⁴-ⁿ₀-₉][^{}]*\}', f): e.append('f の分数の中に小さい数字')
     if not t or len(t.split('\n')) > (1 if len(fl) == 3 else 2) or max(map(wide, t.split('\n'))) > 9.3: e.append(f't が長い {[round(wide(y), 1) for y in t.split(chr(10))]}')
     w = x.get('why') or []
@@ -36,6 +38,18 @@ def check(x):
 if __name__ == '__main__':
     if sys.argv[1] == 'list':
         for p in SUB: print(p, SUB[p], '、'.join(x['id'][3:] + ' ' + x['n'] for x in bank(p)))
+        sys.exit()
+    M = S / 'must.json'; done = json.loads(M.read_text(encoding='utf-8')) if M.exists() else {}
+    if sys.argv[1] in ('next', 'must'):
+        d = sys.argv[2]; assert re.fullmatch(r'\d{4}-\d\d-\d\d', d); C = json.loads((S / 'course.json').read_text(encoding='utf-8')); old = {i for k, v in done.items() if k != d for i in v}; ids = []; ok = True
+        for p in SUB:
+            left = [x for x in C[p] if x[0] not in old]; have = {x['id'] for x in bank(p)}
+            if not left: print('終わり', SUB[p], '（course.json の終わりまで来た）'); continue
+            i, n = left[0]; ids.append(i); ok = ok and i in have
+            print(i, SUB[p], n, f'{len(C[p]) - len(left) + 1}/{len(C[p])}', 'ある（そのまま使う）' if i in have else 'まだ無い', '｜次は', '・'.join(x[1] for x in left[1:4]))
+        if sys.argv[1] == 'must':
+            if not ok: print('× まだ無い項目がある'); sys.exit(1)
+            done[d] = ids; M.write_text(json.dumps(done, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); print('○', d, len(ids), '個')
         sys.exit()
     S.mkdir(exist_ok=True); bad = 0; new = 0
     for x in json.load(open(sys.argv[1], encoding='utf-8')):
