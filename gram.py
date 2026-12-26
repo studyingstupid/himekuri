@@ -2,6 +2,7 @@
 使い方: python3 -I gram.py add 入力.json … 回を書き足す。  python3 -I gram.py now 日付 … その日の分 gram/now.json を作る
 入力 = 回の配列。1回 = {l:"fr|de|es|zh|ru|la|el", d:日付, k:題（18字まで）, s:短い題（9字まで）, goal:何が分かるようになるか（1〜2文）,
  fig:{cap:図の説明, cols:列の数（2列なら3行＝6つまで、3〜5列なら2行まで、1列なら4行までで見出しは3字・形は[ ]をふくめ15字まで）, cells:[{h:見出し（6字まで。私は・〜の など）, f:形。変わる所を [ ] で囲む（amō なら am[ō]）, p:カタカナの読み（強い所を【】）, ja:意味, ex:例文, exp:例文の読み, exja:訳, n:その形の説明（1〜2文）}]},
+ pron:{n: 発音とアクセントの決まり（40〜180字。強く読む場所がどう決まるか、英語とちがう音）, list:[{w:語, ipa:発音記号（/ は付けない）, p:カタカナの読み（強い所を【】）, n:気をつける所（45字まで）}] を4〜6語（その回の形から。決まりの例になるように）},
  cards:ウィジェット用の小さなカード [{b:外国語（24字まで）, t:日本語（27字まで）} か {fig:1}（図を出す所に1枚だけ）] を4〜6枚,
  steps:[{h:見出し, t:説明}] を3〜5（Webの本文。例 → 英語とのちがい → 決まり → 気をつける所）,
  en:{a:英語の文, b:その言語の文, n:くらべて分かること},
@@ -30,6 +31,8 @@ def check(x):
     if not 4 <= len(cards) <= 6 or sum(1 for c in cards if c.get('fig')) != 1: e.append('cards は4〜6枚、fig は1枚')
     if any(not c.get('fig') and (not c.get('b') or not c.get('t') or len(c['b']) > 24 or len(c['t']) > 27) for c in cards): e.append('cards の長さ ' + str([(len(c.get('b', '')), len(c.get('t', ''))) for c in cards]))
     if not 3 <= len(x.get('steps') or []) <= 5 or not all((x.get('en') or {}).get(f) for f in 'abn'): e.append('steps・en')
+    pr = x.get('pron') or {}; pl = pr.get('list') or []
+    if not 40 <= len(pr.get('n', '')) <= 180 or not 4 <= len(pl) <= 6 or any(not all(v.get(f) for f in ('w', 'ipa', 'p', 'n')) or len(v['n']) > 45 for v in pl): e.append('pron ' + str((len(pr.get('n', '')), [len(v.get('n', '')) for v in pl])))
     q = x.get('quiz') or []
     if not 4 <= len(q) <= 6: e.append('quiz は4〜6問')
     for i, z in enumerate(q):
