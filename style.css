@@ -47,3 +47,5 @@ h4{color:var(--ac)}dt{color:var(--ac)}a.go{display:inline-block;min-height:44px;
 .ew{width:100%;font:inherit;font-size:17px;line-height:1.6;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:transparent;color:inherit;margin:4px 0 8px}
 
 .dq{margin:8px 0;padding:8px 14px;border-left:3px solid var(--ac)}.dq p{margin:.2em 0;font-family:Georgia,serif;font-size:1.05rem}.dq .jq{font-family:inherit;font-size:.95rem;opacity:.85;margin-top:.5em}.ar .t{font-size:1.02rem}
+.ks{display:grid;gap:10px}.k1{border:1px solid var(--rule);border-radius:10px;padding:12px 14px}.k1 p{margin:4px 0 0}.kk{font-size:13px;font-weight:700;color:var(--ac)}.k1 .fm{margin:4px 0 6px;padding:0;border:0;background:none;font-size:22px;line-height:1.45}.k1 .kt{font-weight:700}
+.ex{border:1px solid var(--rule);border-radius:10px;padding:14px;margin:0 0 12px}.exq{margin:0 0 10px;font-weight:700}.exq b,.exa b{display:inline-block;margin-right:10px;padding:1px 10px;border-radius:6px;background:var(--ac);color:var(--card);font-size:14px}.ex ol{margin:0;padding-left:1.4em}.ex li{margin:0 0 8px}.ex li p{margin:0}.exa{margin:10px 0 0;font-size:18px;font-weight:700}

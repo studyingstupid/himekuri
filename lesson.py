@@ -2,12 +2,28 @@
 解説1つ = {k, q, c:[選択肢4つ], a, goal, words:[{w,m}], steps:[{h,p,m?,svg?,alt?}], wrong:{"番号":文}, try:{q,a,how}}
 p の中の改行は段落、m は式。式の {上/下} は分数になる。書き出し先は lesson/<番号>.json（番号は 題名|問い から決まる）
 日めくりの理系の項目は python3 -I lesson.py --items 日付 入力.json（{"項目の番号": 解説}。q・c・a・wrong は要らない）→ lesson/items-日付.json"""
-import json, sys, pathlib, xml.dom.minidom as X
+import json, re, sys, pathlib, xml.dom.minidom as X
 R = pathlib.Path(__file__).parent
 def hid(k, q):
     h = 2166136261
     for ch in k + '|' + q: h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
     return str(h)
+def wide(s):  # 小さい画面での文字の幅（全角1）
+    return sum((.3 if c == ' ' else .62) if c < '\u2000' else 1 for c in s)
+def kcheck(l):
+    # 理系の項目だけに付ける。sub:科目（5字まで）、keys:[{k:'公式'|'言葉'|'きまり', f:覚えるもの, t:小さい画面の意味, m:ページの説明}] を4〜6、ex:[{q, s:[{p,m?}], a}] 例題を2つ
+    # f は1〜3行（1行の幅9まで、分数は {上/下}、分数の行は1行だけ）。t は2行まで（1行の幅9.3まで。f が3行なら t は1行）。ウィジェット「すきま学習」が keys-日付.json から読む
+    e = []; ks = l.get('keys') or []
+    if not l.get('sub') or wide(l['sub']) > 5: e.append('sub')
+    if not 4 <= len(ks) <= 6: e.append('keys は4〜6')
+    for x in ks:
+        f = str(x.get('f') or ''); t = str(x.get('t') or ''); fl = [re.sub(r'\{([^{}/]+)/([^{}/]+)\}', lambda g: max(g[1], g[2], key=wide), y) for y in f.split('\n')]
+        if x.get('k') not in ('公式', '言葉', 'きまり') or not f or not t or not x.get('m'): e.append(f'keys「{f}」 k・f・t・m')
+        if len(fl) > 3 or max(map(wide, fl)) > 9: e.append(f'f「{f}」が長い')
+        if len(t.split('\n')) > (1 if len(fl) == 3 else 2) or max(map(wide, t.split('\n'))) > 9.3: e.append(f't「{t}」が長い')
+    xs = l.get('ex') or []
+    if len(xs) != 2 or not all(x.get('q') and x.get('a') and x.get('s') and all(y.get('p') for y in x['s']) for x in xs): e.append('ex は q・s・a のある例題2つ')
+    return e
 def check(l, item=False):
     e = []
     for f in ('k', 'goal') if item else ('k', 'q', 'goal'):
@@ -61,10 +77,12 @@ if __name__ == '__main__' and sys.argv[1] == '--items':
     d = sys.argv[2]; new = json.load(open(sys.argv[3], encoding='utf-8')); f = R / 'lesson' / f'items-{d}.json'
     old = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}; bad = 0
     for n, l in new.items():
-        e = check(l, True)
+        e = check(l, True) + (kcheck(l) if l.get('keys') or l.get('ex') else [])
         if e or not n.isdigit(): bad += 1; print('×', n, l.get('k'), e)
         else: old[n] = l; print('○', n, l['k'])
-    f.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); print('合計', len(old)); sys.exit(1 if bad else 0)
+    f.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); ks = {n: {'s': l['sub'], 'k': l['k'], 'c': [{z: x[z] for z in 'kft'} for x in l['keys']]} for n, l in old.items() if l.get('keys')}
+    if ks: (R / 'lesson' / f'keys-{d}.json').write_text(json.dumps(ks, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print('合計', len(old), '覚えるもの', len(ks)); sys.exit(1 if bad else 0)
 if __name__ == '__main__':
     ls = json.load(open(sys.argv[1], encoding='utf-8')); bad = 0
     for l in ls:
