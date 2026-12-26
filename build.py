@@ -35,7 +35,7 @@ def paras(t, cls='d', ws=()):  # 「／」を段落の切れ目にする
     return ''.join(f'<p class="{cls}">{rich(p.strip(), ws)}</p>' for p in out + [buf] if p.strip())
 def linkify(t):
     return ''.join(f'<a href="{E(s)}" rel="noopener">{E(s)}</a>' if i % 2 else E(s).replace('\n', '<br>') for i, s in enumerate(re.split(r'(https://[^\s／、。）)]+)', str(t))))
-SAY = '<button class="say" type="button">読み上げ</button>'
+SAY = ''  # 英文の読み上げは付けない
 def photo(p):
     m = re.search(r'commons\.wikimedia\.org/wiki/(File:[^?#]+)', str((p or {}).get('link', '')))
     if not m: return ''
@@ -43,6 +43,7 @@ def photo(p):
     cap = ' '.join(x for x in [p.get('caption'), '／'.join(y for y in [p.get('credit'), p.get('license')] if y)] if x)
     return f'<figure><img loading="lazy" decoding="async" alt="{E(p.get("alt"))}" src="https://commons.wikimedia.org/wiki/Special:FilePath/{E(name)}?width=960"><figcaption>{link(p["link"], cap)}</figcaption></figure>'
 def quiz(qs):
+    return ''  # 問題はウィジェットで解く。ページは深く読む所（2026-12-26の依頼）
     o = ''
     for q in qs or []:
         c = q.get('choices') or []
@@ -99,7 +100,7 @@ def review(date, base):  # 1・3・7・14・30日前の問題から5問
 def item(n, x, ex={}, base=''):
     o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
     if x.get('passage'): o += f'<div class="rd" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
-    if re.match('数学|化学|物理|生物|地学|情報', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
+    if re.match('数学|化学|物理|生物|地学|情報|公民|心理学|言語学|社会学|哲学|技術と人間|科学史|評価|学習科学|第二言語', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     fg = (ex.get('fig') or {}).get(str(n)) or {}
     if isinstance(fg, dict) and str(fg.get('svg') or '').startswith('<svg'):
         sv = fg['svg'] if 'xmlns=' in fg['svg'][:300] else fg['svg'].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
@@ -117,7 +118,6 @@ def item(n, x, ex={}, base=''):
     for y in [sy] if isinstance(sy, dict) else sy:
         o += f'<p class="s">千夜千冊 {link(y.get("url"), str(y.get("no", "")) + str(y.get("title", "")))}（{E(y.get("rel"))}）：{E(y.get("note"))}</p>'
     qs = (ex.get('quiz') or {}).get(str(n))
-    if qs: o += '<h4>確かめる</h4>' + quiz(qs)
     o += related((ex.get('rel') or {}).get(str(n)), base)
     o += maplink(x, base)
     return o + '</article>'
@@ -163,7 +163,7 @@ def page(day, eng, cfg, base, days):
     s = day.get('senyaDaily') or {}
     if s.get('url'): tabs.append(('senya', '千夜千冊', f'<article><p class="sub">{E(s.get("no"))}</p><h3>{E(s.get("author"))}{E(s.get("title"))}</h3><p class="s">{E(s.get("pub"))}　{link(s["url"], "原文を読む")}</p>{paras(s.get("summary"))}<h4>松岡正剛の評価</h4>{paras(s.get("view"))}</article>'))
     tabs.append(('maps', '地図', ''.join(f'<article><h3><a href="{base}{u}">{t}</a></h3></article>' for t, u in MAPS)))
-    rv = review(day['date'], base)
+    rv = ''  # 復習もウィジェットで
     if rv: tabs.insert(1, ('review', '復習', rv))
     d = day['date']; y, m, dd = d.split('-'); import datetime
     wd = '月火水木金土日'[datetime.date.fromisoformat(d).weekday()]

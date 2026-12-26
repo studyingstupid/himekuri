@@ -1,10 +1,14 @@
 """英文精読（論文と難文）を書き出す。使い方: python3 -I long.py 日付 入力.json 原文のフォルダ
 入力 = 英文の配列。1本 = {g:"論文"か"難文", k:題（12字まで）, by:作者と作品, y:年, src:出典の説明, id:Gutenbergの番号, end:最後の数語,
- parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文], ask:{q,a},
+ parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文],
+ deep:[{h,t,q,ja}] 深掘りを4〜5（lesson.py の dcheck の形。順番は ①作品や本のどの場面・どの部分の話か ②だれへの答えか・時代 ③たとえや語の、かくれた意味や引用 ④いまにつながる所。確かなことだけ）,
+ prevja:この前の文章の要旨, nextja:この続きの文章の要旨（各20〜160字。前と続きの原文は、この道具が自動で切り出す。無いまま一度実行すると、その原文が表示されるので、読んで書く）,
  ew:{ja:英作のお題（45字まで。本文の文の形を使って、身近な内容で）, key:使う形（40字まで）, en:手本（130字まで）, n:コツと別の言い方（90字まで）, ex:くわしい解説 [{h:見出し（10字まで。組み立て／この形の意味／まちがえやすい所 など）, t:2〜3文（110字まで。日本語のお題を英文に組み立てる順番、語順のわけ、よくあるまちがいとその理由）}] を3つ}}
 原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
 書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
 import json, sys, re, pathlib, random
+sys.dont_write_bytecode = True; sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from lesson import dcheck
 R = pathlib.Path(__file__).parent
 def load(root, i):
     fs = [f for f in (pathlib.Path(root) / str(i)).rglob('*.txt') if 'LICENSE' not in f.name.upper()]
@@ -25,6 +29,14 @@ def cut(t, x):
     at.append(e + len(x['end']))
     for i, p in enumerate(ps): p['t'] = t[at[i]:at[i + 1]].strip()
     return ''
+def round_(t, x, back=900, on=1500):  # 本文の前と後ろの文章を、文の切れ目で切り出す
+    a = t.find(x['parts'][0]['t']); b = t.find(x['parts'][-1]['t'], a) + len(x['parts'][-1]['t'])
+    if a < 0: return '', ''
+    p, q = t[max(0, a - back):a].strip(), t[b:b + on].strip()
+    m = re.search(r'(?<=[a-z\)”"’][.!?])[”"’\']? +(?=[A-Z“"])', p); p = p[m.end():] if m and a > back else p
+    ends = [m.end() for m in re.finditer(r'[a-z\)”"’][.!?][”"’\']?(?= |$)', q)]; q = q[:ends[-1]] if ends else ''
+    q = ' ' + q; h = re.search(r' [A-Z][A-Z’\'"]+(?:[ ,.;:]+[A-Z’\'"]+){3,}', q)  # 次の章の題が来たら、そこまで
+    return p, (q[:h.start()] if h else q).strip()
 if __name__ == '__main__':
     d, new, bad, out = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8')), 0, []
     for x in new:
@@ -33,7 +45,11 @@ if __name__ == '__main__':
         if len(x['c']) != 4 or len(set(x['c'])) != 4 or x['a'] not in (0, 1, 2, 3) or any(len(v) > 12 for v in x['c']): e.append('選択肢')
         if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or int(x['y']) > 1928: e.append('q・w・k・g・y')
         if not 2 <= len(x['parts']) <= 10 or not all(p.get('ja') and p.get('n') for p in x['parts']): e.append('parts')
-        if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4 or not all((x.get('ask') or {}).get(f) for f in 'qa'): e.append('intro・point・ask')
+        if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4: e.append('intro・point')
+        e += dcheck(x.get('deep'))
+        if not m:
+            x['before'], x['after'] = round_(load(sys.argv[3], x['id']), x)
+            if not all(20 <= len(x.get(f, '')) <= 160 for f in ('prevja', 'nextja')): e.append('prevja・nextja（各20〜160字）'); print('前の文章：', x['before'], '\n続きの文章：', x['after'])
         w = x.get('ew') or {}
         if len(w.get('ex') or []) != 3 or any(not z.get('h') or not 20 <= len(z.get('t', '')) <= 110 for z in w['ex']): e.append('ew の ex（解説を3つ、各20〜110字）')
         if not all(w.get(f) for f in ('ja', 'key', 'en', 'n')) or len(w['ja']) > 45 or len(w['key']) > 40 or len(w['en']) > 130 or len(w['n']) > 90: e.append('ew')

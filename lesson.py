@@ -26,8 +26,13 @@ def check(l, item=False):
         try: X.parseString(v)
         except Exception as x: e.append('svg が読めない ' + str(x))
     t = l.get('try') or {}
-    if not all(t.get(z) for z in ('q', 'a', 'how')): e.append('try が無い')
+    if not item and not all(t.get(z) for z in ('q', 'a', 'how')): e.append('try が無い')
     if any(k not in '0123' or int(k) == l.get('a') for k in (l.get('wrong') or {})): e.append('wrong の番号')
+    return e
+def dcheck(d):  # 深掘り deep = [{h:見出し（18字まで）, t:本文（60〜200字）, q?:原文の引用（1928年までの作品。行の切れ目は ' / '）, ja?:その訳}] を3〜5
+    d = d or []; e = [] if 2 <= len(d) <= 5 else ['deep は3〜5（漢文は2でもよい）']
+    for x in d:
+        if not x.get('h') or len(x['h']) > 18 or not 40 <= len(x.get('t', '')) <= 200 or bool(x.get('q')) != bool(x.get('ja')): e.append(f"deep「{x.get('h')}」 {len(x.get('h', ''))}字・{len(x.get('t', ''))}字")
     return e
 def rcheck(l):
     e = [f + ' が無い' for f in ('k', 'intro') if not l.get(f)]; ps = l.get('parts') or []
@@ -35,7 +40,7 @@ def rcheck(l):
     for i, x in enumerate(ps):
         if not all(x.get(f) for f in ('t', 'ja', 'n')): e.append(f'{i+1}番目に t・ja・n のどれかが無い')
     if not 2 <= len(l.get('point') or []) <= 4: e.append('point は2〜4')
-    if not all((l.get('ask') or {}).get(f) for f in ('q', 'a')): e.append('ask が無い')
+    e += dcheck(l.get('deep'))
     return e
 if __name__ == '__main__' and sys.argv[1] == '--read':
     # python3 -I lesson.py --read 日付 入力.json … {"items": {"項目の番号": 解説}, "cards": [{k, q, …解説}]}。解説 = {k, intro, parts:[{t,ja,n}], words:[{w,m}], point:[文], ask:{q,a}}
