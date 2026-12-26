@@ -19,6 +19,7 @@ def kcheck(l):
     for x in ks:
         f = str(x.get('f') or ''); t = str(x.get('t') or ''); fl = [re.sub(r'\{([^{}/]+)/([^{}/]+)\}', lambda g: max(g[1], g[2], key=wide), y) for y in f.split('\n')]
         if x.get('k') not in ('公式', '言葉', 'きまり') or not f or not t or not x.get('m'): e.append(f'keys「{f}」 k・f・t・m')
+        if re.search(r'\{[^{}]*[⁰¹²³⁴-ⁿ₀-₉][^{}]*\}', f): e.append(f'f「{f}」 分数の中に小さい数字は使えない（÷で書く）')
         if len(fl) > 3 or max(map(wide, fl)) > 9: e.append(f'f「{f}」が長い')
         if len(t.split('\n')) > (1 if len(fl) == 3 else 2) or max(map(wide, t.split('\n'))) > 9.3: e.append(f't「{t}」が長い')
     xs = l.get('ex') or []
