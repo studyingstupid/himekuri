@@ -97,8 +97,10 @@ def review(date, base):  # 1・3・7・14・30日前の問題から5問
         it = (names.setdefault(d, extra(d)).get('items') or []); t = it[int(n)] if str(n).isdigit() and int(n) < len(it) else ['', '']
         o += f'<article><p class="sub">{int(d[5:7])}/{int(d[8:])}の{E(t[0])}</p><h3>{E(t[1])}</h3>{quiz([q])}<p class="s"><a href="{base}d/{d}.html#item-{E(n)}">この日の欄を読み返す</a></p></article>'
     return o
+AV = {'フランス語':'fr','ドイツ語':'de','スペイン語':'es','イタリア語':'it','中国語':'zh','ロシア語':'ru','ラテン語':'la','古代ギリシア語':'el'}
+def av(s, base): return f'<a class="avi" href="{base}gram.html#av-{AV[s]}">▶ 動画</a>' if s in AV else ''
 def item(n, x, ex={}, base=''):
-    o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
+    o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}{av(x.get("subject"), base)}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
     if x.get('passage'): o += f'<div class="rd" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     if re.match('数学|化学|物理|生物|地学|情報|公民|心理学|言語学|社会学|哲学|技術と人間|科学史|評価|学習科学|第二言語', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     fg = (ex.get('fig') or {}).get(str(n)) or {}
