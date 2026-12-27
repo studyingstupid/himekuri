@@ -15,7 +15,7 @@ const sec=(a,h)=>a.append(E('h4','',h));let run=0;
 async function draw(){const me=++run,h=decodeURIComponent(location.hash.slice(1)),p=h.split('-')[0];
 if(h.includes('-')&&S[p]){const[b0]=await Promise.all([J('sci/'+p+'.json'),plan()]),b=b0||[];if(me!==run)return;const i=b.findIndex(x=>x.id===h),x=b[i],a=E('article','c0');m.textContent='';m.append(a);
 if(!x){a.append(E('p','','この項目は見つかりませんでした。'));return}
-document.title=x.n;a.append(E('p','sub',x.s+pos(h)+'・'+x.k),E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g);
+document.title=x.n;const sb=E('p','sub',x.s+pos(h)+'・'+x.k),vb=E('a','avi','▶ 動画');vb.href='video.html#'+encodeURIComponent(x.s)+'~'+encodeURIComponent(x.n);sb.append(vb);a.append(sb,E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g);
 sec(a,'解説');if(x.svg)a.append(pic(x.svg,x.alt));for(const y of x.why)a.append(E('p','',y));
 sec(a,'記号と言葉');const w=E('dl');for(const y of x.words)w.append(E('dt','',y.w),E('dd','',y.m));a.append(w);
 exs(x,a);sec(a,'まちがえやすい所');a.append(E('p','miss',x.miss));

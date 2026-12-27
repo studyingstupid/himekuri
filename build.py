@@ -98,9 +98,11 @@ def review(date, base):  # 1・3・7・14・30日前の問題から5問
         o += f'<article><p class="sub">{int(d[5:7])}/{int(d[8:])}の{E(t[0])}</p><h3>{E(t[1])}</h3>{quiz([q])}<p class="s"><a href="{base}d/{d}.html#item-{E(n)}">この日の欄を読み返す</a></p></article>'
     return o
 AV = {'フランス語':'fr','ドイツ語':'de','スペイン語':'es','イタリア語':'it','中国語':'zh','ロシア語':'ru','ラテン語':'la','古代ギリシア語':'el'}
-def av(s, base): return f'<a class="avi" href="{base}gram.html#av-{AV[s]}">▶ 動画</a>' if s in AV else ''
+def av(s, base, key=''):
+    h = 'gram.html#av-' + AV[s] if s in AV else 'video.html#' + quote(str(s)) + ('~' + quote(str(key)[:60]) if key else '')
+    return f'<a class="avi" href="{base}{h}">▶ 動画</a>' if s else ''
 def item(n, x, ex={}, base=''):
-    o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}{av(x.get("subject"), base)}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
+    o = f'<article id="item-{n}"><p class="sub"><i>{ico(x.get("subject"))}</i>{E(x.get("subject"))}{av(x.get("subject"), base, x.get("key"))}</p><h3>{E(x.get("key"))}</h3>' + passage(x.get('passage'))
     if x.get('passage'): o += f'<div class="rd" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     if re.match('数学|化学|物理|生物|地学|情報|公民|心理学|言語学|社会学|哲学|技術と人間|科学史|評価|学習科学|第二言語', str(x.get('subject'))): o += f'<div class="les" data-l="{E(ex.get("date"))}/{n}" data-b="{base}"></div>'
     fg = (ex.get('fig') or {}).get(str(n)) or {}
@@ -170,7 +172,7 @@ def page(day, eng, cfg, base, days):
     d = day['date']; y, m, dd = d.split('-'); import datetime
     wd = '月火水木金土日'[datetime.date.fromisoformat(d).weekday()]
     i = days.index(d); prev = days[i - 1] if i else ''; nxt = days[i + 1] if i + 1 < len(days) else ''
-    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '<!--next-->') + f'<a href="{base}long.html">英文精読</a><a href="{base}gram.html">文法</a><a href="{base}gram.html#av">動画</a><a href="{base}sci.html">理数の必修</a>'
+    nav = (f'<a href="{base}d/{prev}.html">前の日</a>' if prev else '') + (f'<a href="{base}d/{nxt}.html">次の日</a>' if nxt else '<!--next-->') + f'<a href="{base}long.html">英文精読</a><a href="{base}gram.html">文法</a><a href="{base}video.html">動画</a><a href="{base}sci.html">理数の必修</a>'
     chips = ''.join(f'<button type="button" class="c{i % 9}" data-g="{k}">{E(t)}</button>' for i, (k, t, b) in enumerate(tabs))
     body = ''.join(f'<section id="{k}" class="c{i % 9}" hidden>{b}</section>' for i, (k, t, b) in enumerate(tabs))
     here = os.path.dirname(os.path.abspath(__file__)); rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()

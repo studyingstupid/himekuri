@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><title>教科の動画</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="av.css"><style>
+.lang{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.lang a{padding:9px 14px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:20px;color:inherit;text-decoration:none;font-weight:600}.td{border:1.5px solid #1f8a63;border-radius:14px;background:color-mix(in srgb,#1f8a63 10%,transparent);padding:12px 14px;margin:0 0 6px}.td p{margin:.3em 0}.td b{font-size:1.15rem}
+</style></head><body><script src="lesson.js"></script><script src="av.js"></script><header><h1><small>教科の動画</small></h1><nav><a href="./">今日の日めくり</a><a href="video.html">教科の一覧</a></nav></header><main id="m"></main><script>
+// 教科の動画。video.html#教科~今日の項目 で1教科、# なしで一覧。外国語は gram.html#av
+const m=document.getElementById('m');
+// 講座：[種類, 題, 説明, 再生リストの番号, Podcast, 動画の番号（空白で区切る）]
+const C={"math":["日本語で解説","Try IT：高校数学","数学Iから単元の順に750本。1本10分ほどです。好きな単元は「YouTubeで開く」から選べます。","PLXLYRHroknjhSgbK-LnRCns7GxUrNsKuw"],
+"ch":["日本語で解説","Try IT：化学基礎（92本）","物質のしくみから、酸と塩基、酸化還元まで。","PLxWurjnIfkPDZD5NpniT7O12eZ81CqdaD"],
+"chE":["英語で解説","CrashCourse Chemistry","高校の内容を、実験をまじえて1回10分ほどで。","PL8dPuuaLjXtPHzzYuWy6fYEaX9mQQ8oGr"],
+"ph":["日本語で解説","Try IT：高校物理（230本）","速さの考え方から始まります。","PLxWurjnIfkPAPj6kML8AARw1Er42D64gS"],
+"phE":["英語で解説","CrashCourse Physics","運動から現代の物理までをざっと見渡せます。","PL8dPuuaLjXtN0ge7yDk_UA0ldZJdhwkoV"],
+"bi":["日本語で解説","生物基礎（全26回）","1回10分ほどの基本の講座。くわしい生物は含みません。","PLCyXxkoFtQ9fWNIMJUlCvtsxLd2EqoYAg"],
+"biE":["英語で解説","CrashCourse Biology","細胞から生態系まで。","PL3EED4C1D684D3ADF"],
+"ge":["日本語で解説","通年講義「地学基礎」","初歩からていねいに進む授業。1回目は講座の案内です。","PLbih3JPoCxDp9GXqW_DX0xV17e9VSb6NX"],
+"astE":["英語で解説","CrashCourse Astronomy","星、惑星、銀河の話です。","PL8dPuuaLjXtPAJr1ysd5yGIyiSFuh0mIL"],
+"it":["日本語で解説","情報I：全範囲の総ざらい","1本目が全範囲（約4時間半）、2本目がプログラミング（約3時間）。期間限定の公開と書かれています。","","","lL2RKB4my70 _CtpHmgvCKU"],
+"itE":["英語で解説","CrashCourse Computer Science","計算機のしくみと歴史を、最初から。","PL8dPuuaLjXtNlUrzyH5r6jN9ulIgZBpdo"],
+"rid":["英語で解説","TED-Ed：Can You Solve This Riddle?","考える力を使うなぞ解き。答えの説明もあります。","PLJicmE8fK0EiFRt1Hm5a_7SJFaikIFW30"],
+"sciE":["英語で解説","CrashCourse History of Science","科学と医学がどう生まれたかをたどります。","PL8dPuuaLjXtNppY8ZHMPDH5TKK2UpU8Ng"],
+"jh":["日本語で解説","Try IT：日本史（334本）","旧石器時代から順に進みます。","PLxWurjnIfkPDk_Y5Z7yoeYkK8_nJMB-mt"],
+"wh":["日本語で解説","Try IT：世界史（372本）","人類の出現から順に進みます。","PLxWurjnIfkPB6OaOY-1-thQ0_Xqqd_-ZK"],
+"wh10":["日本語で解説","10時間で受験世界史を話す動画","1本で全体の流れをつかめます。","","","UqOTcsfMegs"],
+"whE":["英語で解説","CrashCourse World History","農業の始まりから現代まで。","PLBDA2E52FB1EF80C9"],
+"euE":["英語で解説","CrashCourse European History","中世の終わりから現代までのヨーロッパ。","PL8dPuuaLjXtMsMTfmRomkVQG8AqrAmJFX"],
+"usE":["英語で解説","CrashCourse US History","アメリカの歴史を最初から。","PL8dPuuaLjXtMwmepBjTSG593eG7ObzO7s"],
+"gg":["日本語で解説","ムンディ先生：地理の羅針盤（200本）","高校の先生の授業。地図の読み方から始まります。","PL10Gth9S1y6XEgvR7V9KdIR6ZoxA7i33V"],
+"gg2":["日本語で解説","倍速で学ぶ地理総合（87本）","1回5〜10分の短い授業です。","PLX-rbBJlXW_yK_RYDICeFZp9HxKvgPxS-"],
+"ggE":["英語で解説","CrashCourse Geography","自然と人の暮らしの地理です。","PL8dPuuaLjXtO85Sl24rSiVQ93q7vcntNF"],
+"pol":["日本語で解説","ここみらい：政治・経済（104本）","民主政治の基本から、憲法、経済まで。","PLsGACLo2L9KlNxtF_292b61TCv6QJ09Ge"],
+"eth":["日本語で解説","ここみらい：倫理","ギリシアから現代までの思想と、世界の宗教。","PLsGACLo2L9KkF5k8HIAN6NlJoU32wXiHu"],
+"philE":["英語で解説","CrashCourse Philosophy","知識、神、自由、道徳などのテーマごとに学びます。","PL8dPuuaLjXtNgK6MZucdYldNkMybYIHKR"],
+"psyE":["英語で解説","CrashCourse Psychology","心理学の入門講座。有名な実験も出てきます。","PL8dPuuaLjXtOPRKzVLY0jJY-uHOH9KVU6"],
+"socE":["英語で解説","CrashCourse Sociology","社会学の入門講座です。","PL8dPuuaLjXtMJ-AfB_7J1538YKWkZAnGA"],
+"lingE":["英語で解説","CrashCourse Linguistics","音、文法、意味と、言語学を順に。","PL8dPuuaLjXtP5mp25nStsuDzk2blncJDW"],
+"litE":["英語で解説","CrashCourse Literature","名作を1作ずつ読みときます。","PL8dPuuaLjXtOeEc9ME62zTfqc0h6Pe8vb"],
+"dramaE":["英語で解説","CrashCourse Theater and Drama","ギリシア劇からシェイクスピア、現代まで。","PL8dPuuaLjXtONXALkeh5uisZqrAcPKCee"],
+"poemE":["英語で解説","TED-Ed：There's a Poem for That","短いアニメで詩を聞きます。","PLJicmE8fK0Egxi0hgy5Tw-NFyLcpJ4bzJ"],
+"mythE":["英語で解説","CrashCourse World Mythology","神話とは何か、世界の始まりの神話など3本。","","","HeX6CX5LEj0 4eVFgfQ2694 PBbTkzakiM8"],
+"ot":["日本語で解説","聖書プロジェクト：旧約聖書","各書の流れを、絵を描きながら説明します。","PLOjza4tYDHfFFlQToIq9vUYUutAbfWLkD"],
+"nt":["日本語で解説","聖書プロジェクト：新約聖書","福音書から黙示録まで。","PLOjza4tYDHfHQUpmS_Bi5iyGWahFpHl5E"],
+"art":["日本語で解説","ゆっくり学ぶ西洋美術史（39本）","原始時代から順に進みます。声は合成音声です。","PLOK_FwsuF0Q0Denr74xNnnu9d8-_yN_ar"],
+"artE":["英語で解説","CrashCourse Art History","世界の美術を、見方から学びます。","PL8dPuuaLjXtMg4YXg6jCIDMbHUDaHDXXZ"],
+"buE":["英語で解説","CrashCourse：Buddha and Ashoka","仏教の始まりとアショーカ王。","","","8Nn5uqE3C9w"],
+"isE":["英語で解説","CrashCourse：Islam, the Quran, and the Five Pillars","イスラームの始まりと五つの行い。","","","TpcbfxtdoI8"],
+"ko":["日本語で解説","Try IT：古文（60本）","歴史的かなづかいと文法を、最初から。","PLxWurjnIfkPBPxDCJ2pIZgQCmp8ZwJ7tN"]};
+// 教科：[さがす時に足す言葉, 講座…]
+const G=[["理数",{"数学I":["高校 数学I","math"],"数学A":["高校 数学A","math"],"数学II":["高校 数学II","math"],"数学B":["高校 数学B","math"],"数学III":["高校 数学III","math"],"数学C":["高校 数学C","math"],"物理":["高校物理","ph","phE"],"化学":["高校化学","ch","chE"],"生物":["高校生物","bi","biE"],"地学":["高校地学","ge","astE"],"情報I":["情報I","it","itE"],"理数の読みもの":["わかりやすく","rid"],"科学史・医学史":["科学史","sciE"],"植物":["植物 観察"],"鉱物":["鉱物"],"星座":["天体","astE"]}],
+["歴史・地理・公民",{"日本史":["高校日本史","jh"],"世界史":["高校世界史","wh","wh10","whE","euE"],"地理":["高校地理","gg","gg2","ggE"],"公民":["政治経済","pol"],"寺社・城":["歴史 見どころ","jh"],"都道府県":["地理 紹介","gg"],"アメリカの州":["州 紹介","usE"]}],
+["思想・心理・言語",{"哲学":["哲学","eth","philE"],"心理学":["心理学","psyE"],"心理学（研究）":["心理学 実験","psyE"],"社会学":["社会学","socE"],"言語学":["言語学","lingE"],"言語学（研究）":["言語学 研究","lingE"],"技術と人間の思想史":["思想","sciE"],"名言":["名言","eth"]}],
+["英語・英文学",{"英文学":["英文学","litE","dramaE"],"英文学の一節":["英文学 朗読","litE"],"英詩":["英詩 朗読","poemE","litE"],"シェイクスピア":["シェイクスピア","dramaE"],"英単語":["英単語 語源","lingE"],"英文法":["英文法","lingE"],"イディオム":["英語 イディオム"],"語源":["英語 語源","lingE"]}],
+["国語",{"日本の文学作品":["朗読 解説"],"現代文学":["小説"],"和歌":["和歌","ko"],"短歌":["短歌","ko"],"百人一首":["百人一首","ko"],"漢文の名言":["漢文"]}],
+["宗教・神話",{"聖書・神話":["聖書","ot","nt","mythE"],"ギリシア神話":["ギリシア神話","mythE"],"カトリック教義":["カトリック","nt","ot"],"神学":["神学 思想","eth","philE"],"キリスト教文学":["文学","litE"],"仏教":["仏教","eth","buE"],"イスラーム教":["イスラーム教","eth","isE"]}],
+["芸術",{"美術":["名画","art","artE"],"芸術史":["美術史","art","artE"],"音楽史":["クラシック 名曲"]}],
+["教育",{"第二言語習得":["第二言語習得"],"英語教授法":["英語 授業"],"評価・テスト理論":["テスト 評価 教育"],"英語教育政策・教育心理":["教育心理学","psyE"],"学習科学":["学習科学","psyE"],"コーチング・生徒指導":["生徒指導"],"学校運営・教育法規":["教育法規"]}]];
+const FL=[['fr','フランス語'],['de','ドイツ語'],['es','スペイン語'],['it','イタリア語'],['zh','中国語'],['ru','ロシア語'],['la','ラテン語'],['el','古代ギリシア語']];
+const yq=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q),go=(t,h)=>{const a=E('a','go',t);a.href=h;return a};
+const dec=x=>{try{return decodeURIComponent(x)}catch(e){return ''}};
+function draw(){const[s,k0]=location.hash.slice(1).split('~').map(dec),k=(k0||'').slice(0,60),g=G.find(x=>Object.hasOwn(x[1],s));m.textContent='';scrollTo(0,0);
+if(!g){document.title='教科の動画';for(const[t,d]of G){const a=E('article'),l=E('div','lang');for(const x in d){const o=E('a','',x);o.href='#'+encodeURIComponent(x);l.append(o)}a.append(E('h3','',t),l);m.append(a)}const a=E('article'),l=E('div','lang');for(const[c,t]of FL){const o=E('a','',t);o.href='gram.html#av-'+c;l.append(o)}a.append(E('h3','','外国語'),l);m.append(a);return}
+const v=g[1][s],a=E('article','c0');document.title=s+'の動画';a.append(E('h3','',s+'の動画'));
+if(k){const key=k.replace(/（[0-9０-９]+周目）/g,'').trim(),d=E('div','td'),p=E('p');p.append(go('YouTubeでさがす',yq(key.replace(/[（）()『』「」]/g,' ').replace(/\s+/g,' ').trim()+' '+v[0])));d.append(E('p','sub','この項目の動画'),E('b','',key),p);a.append(d)}
+for(const i of v.slice(1))a.append(player(C[i]));
+if(v.length===1&&!k){const p=E('p');p.append(go('YouTubeでさがす',yq(s==='音楽史'?'クラシック音楽 歴史 解説':s+' 解説')));a.append(E('p','','この教科は、日めくりの項目から「▶ 動画」を押すと、その日のテーマの動画をさがせます。'),p)}
+const p=E('p');p.append(go('ほかの教科を見る','video.html#'));a.append(p);m.append(a)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
