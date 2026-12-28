@@ -187,6 +187,8 @@ def main():
     if i:  # 前の日のページに「次の日」を足す
         p = f'd/{days[i - 1]}.html'; t = open(p, encoding='utf-8').read()
         if '<!--next-->' in t: open(p, 'w', encoding='utf-8').write(t.replace('<!--next-->', f'<a href="../d/{day["date"]}.html">次の日</a>', 1))
+    al = {f[6:16]: [y for y in extra(f[6:16]).get('items') or []] for f in sorted(__import__('glob').glob('extra/????-??-??.json'))}  # rest.html（まだの項目）用の全部の一覧
+    open('d/all.json', 'w', encoding='utf-8').write(json.dumps(al, ensure_ascii=False, separators=(',', ':')))
     if day['date'] == days[-1]:
         s = page(day, eng, cfg, '', days); open('index.html', 'w', encoding='utf-8').write(s); print(day['date'], len(day['items']), '欄', len(s.encode()), 'バイト')
 main()

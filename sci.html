@@ -22,18 +22,18 @@ exs(x,a);sec(a,'まちがえやすい所');a.append(E('p','miss',x.miss));
 sec(a,'いっしょに覚える');const k=E('div','ks');for(const y of x.rel){const d=E('div','k1');d.append(fm(y.f),E('p','',y.t));k.append(d)}a.append(k);
 
 const c=(course[p]||[]).filter(z=>b.some(y=>y.id===z[0])),u=c.findIndex(z=>z[0]===h),n=E('p','nav2');for(const[y,l]of u<0?[]:[[c[u-1],'← '],[c[u+1],'']])if(y){const o=E('a','go',l+y[1]+(l?'':' →'));o.href='#'+y[0];n.append(o)}
-const D=must[days0]||[],q2=D.indexOf(h);if(q2>=0&&D[q2+1]){const o=E('a','go','今日の必修の次へ：'+S[D[q2+1].split('-')[0]]);o.href='#'+D[q2+1];const z=E('p','nav2');z.append(o);a.append(z)}a.append(n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
+const D=must[days0]||[],q2=D.indexOf(h);if(q2>=0&&D[q2+1]){const o=E('a','go','今日の必修の次へ：'+S[D[q2+1].split('-')[0]]);o.href='#'+D[q2+1];const z=E('p','nav2');z.append(o);a.append(z)}a.append(tick('s/'+h),n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
 document.title='理数の必修';const[ks,dd]=await Promise.all([J('sci/keys.json'),J('sci/days.json')]);await plan();if(me!==run)return;m.textContent='';
 
-if(days0){const a=E('article','c0');a.append(E('h3','',md(days0)+' の必修'),E('p','sub','高校の理数11科目を、初歩から大学入試レベルまで、毎日1つずつ'));for(const i of must[days0]){const x=(ks||[]).find(y=>y[0]===i);if(x)a.append(row(x,x[1]+pos(i)))}m.append(a)}
+if(days0){const a=E('article','c0');a.append(E('h3','',md(days0)+' の必修'),E('p','sub','高校の理数11科目を、初歩から大学入試レベルまで、毎日1つずつ'));for(const i of must[days0]){const x=(ks||[]).find(y=>y[0]===i);if(x)a.append(row(x,(dones()['s/'+i]?'✓ 理解した　':'')+x[1]+pos(i)))}m.append(a)}
 const j=E('div','jump');m.append(j);let to=null;const days=Object.entries(dd||{}).sort((a,b)=>a[0]<b[0]?1:-1);
 for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.flatMap(([t,v])=>v.filter(x=>x[1]===s).map(x=>[t,...x]));if(!l.length&&!d.length)continue;
 const a=E('article','c0');a.append(E('h3','',s));if(s===h)to=a;const o=E('a','',s);o.href='#'+s;j.append(o);
 
 const co=course[Object.keys(S).find(k=>S[k]===s)]||[],nx=co.filter(([i])=>!done.has(i));
-const ord=x=>{const k=co.findIndex(c=>c[0]===x[0]);return done.has(x[0])?k:1e3+k};for(const x of l.sort((x,y)=>ord(x)-ord(y)))a.append(row(x,done.has(x[0])?'必修'+pos(x[0]):''));
+const ord=x=>{const k=co.findIndex(c=>c[0]===x[0]);return done.has(x[0])?k:1e3+k};const dn=dones();if(l.some(x=>dn['s/'+x[0]]))a.append(E('p','sub','のこり '+l.filter(x=>!dn['s/'+x[0]]).length+'／'+l.length));fold(a,l.sort((x,y)=>ord(x)-ord(y)).map(x=>[row(x,done.has(x[0])?'必修'+pos(x[0]):''),'s/'+x[0]]));
 if(nx.length){const w=E('details');w.append(E('summary','','この先に学ぶこと（あと'+nx.length+'回）'));const o=E('ol');for(const c of nx)o.append(E('li','',c[1]));w.append(o);a.append(w)}
-if(d.length)a.append(E('h4','','日めくりで学んだ項目'));for(const x of d){const c=E('a','li');c.href='d/'+x[0]+'.html#item-'+x[1];c.append(E('b','',x[3]),E('small','',x[0].slice(5).replace('-','/')+'の日めくり'));a.append(c)}m.append(a)}
+if(d.length)a.append(E('h4','','日めくりで学んだ項目'));fold(a,d.map(x=>{const c=E('a','li');c.href='d/'+x[0]+'.html#item-'+x[1];c.append(E('b','',x[3]),E('small','',x[0].slice(5).replace('-','/')+'の日めくり'));return [c,'d/'+x[0]+'/'+x[1]]}));m.append(a)}
 if(!m.querySelector('article'))m.append(E('p','','まだありません。'));if(to)to.scrollIntoView();else scrollTo(0,0)}
 draw();addEventListener('hashchange',draw);
 </script></body></html>
