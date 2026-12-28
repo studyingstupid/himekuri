@@ -29,6 +29,7 @@ body.full #views{top:env(safe-area-inset-top)}
 #ev h4{margin:14px 0 2px;font-size:14px;color:#1d4f91}#ev p{margin:0}#ev .now{background:#eaf1fb;border-radius:10px;padding:8px 12px;margin-top:4px}
 #ev dl{margin:4px 0 0}#ev dt{font-weight:700;margin-top:6px}#ev dd{margin:0 0 0 1em;font-size:15px}
 #ev .go a{display:block;padding:9px 0;border-bottom:1px solid #eee7d8;color:#1d4f91;text-decoration:none}#ev .go a.on{color:#1b2430;font-weight:700}
+#ev .ck{display:flex;align-items:center;gap:12px;min-height:50px;margin:14px 0 0;padding:6px 14px;border:1.5px solid #c9c2b2;border-radius:12px;font-weight:700}#ev .ck input{width:26px;height:26px;margin:0;accent-color:#0d6b3a}
 @media (min-width:800px){#ev{left:auto;right:12px;bottom:12px;width:400px;max-height:70%;border-radius:16px}}
 @media (prefers-color-scheme:dark){#ev,#ev .top{background:#1b2027;color:#e9edf2}#ev .top,#ev .go a{border-color:#36404c}#ev .top button{background:#28303a;color:#bcd4f5;border-color:#45505e}#ev h4,#ev .go a{color:#9cc2f5}#ev .go a.on{color:#e9edf2}#ev .now{background:#243244}#ev .yr{color:#ff9d92}}
 </style>
@@ -37,6 +38,7 @@ body.full #views{top:env(safe-area-inset-top)}
 <div id="bar"><button class="tab" onclick="history.length>1?history.back():location.href='../'">← 日めくり</button><button class="tab" data-v="world">🌏 世界史</button><button class="tab" data-v="jhistory">🏯 日本史</button><button class="tab" data-v="geo">🗾 地理</button><button id="hide" title="タブをかくす">▲</button></div>
 <button id="show">▼ 世界史・日本史・地理</button>
 <section id="ev" hidden></section>
+<script src="../lesson.js"></script>
 <div id="views"><div id="loading">読み込み中…</div></div>
 <script>
 // 3つの地図は別々のページ（world.html／jhist.html／geo.html）のまま。開いたタブだけ読み込み、一度開いたものは状態を保ったまま切り替える
@@ -59,8 +61,8 @@ async function event(v,y){const k=v==='jhistory'?'j':v==='world'?'w':'',my=++tur
   if(!i){const z=el('button','','地図を見る');z.type='button';z.onclick=()=>{const m=ev.classList.toggle('min');z.textContent=m?'説明を読む':'地図を見る';ev.scrollTop=0};h.append(z)}
   ev.append(h);for(const[t,f]of[['きっかけ','a'],['何が起きたか','b'],['その後・つながり','c']])ev.append(el('h4','',t),el('p',f==='b'?'now':'',x[f]));
   if(x.w.length){const d=el('dl');for(const[w,m]of x.w)d.append(el('dt','',w),el('dd','',m));ev.append(el('h4','','用語'),d)}
-  const g=el('div','go');for(const[t,u]of[['百科事典でさがす（Wikipedia）','https://ja.wikipedia.org/w/index.php?search='],['絵や写真をさがす','https://www.google.com/search?udm=2&q=']]){const a=el('a','',t+' ›');a.href=u+encodeURIComponent(x.e.replace(/＝/g,'・'));a.target='_blank';a.rel='noopener';g.append(a)}ev.append(el('h4','','もっと知る'),g)});
- const i=l.indexOf(now[0]),j=l.indexOf(now[now.length-1]),near=l.slice(Math.max(0,i-3),j+4),g=el('div','go');for(const x of near){const a=el('a',x.y===y?'on':'',yn(x.y)+'年　'+x.e);a.href='#'+v+'/'+x.y;g.append(a)}ev.append(el('h4','','前後の出来事'),g);ev.scrollTop=0}
+  const g=el('div','go');for(const[t,u]of[['百科事典でさがす（Wikipedia）','https://ja.wikipedia.org/w/index.php?search='],['絵や写真をさがす','https://www.google.com/search?udm=2&q=']]){const a=el('a','',t+' ›');a.href=u+encodeURIComponent(x.e.replace(/＝/g,'・'));a.target='_blank';a.rel='noopener';g.append(a)}ev.append(el('h4','','もっと知る'),g,tick('h/'+yn(x.y)+'|'+x.e))});
+ const i=l.indexOf(now[0]),j=l.indexOf(now[now.length-1]),near=l.slice(Math.max(0,i-3),j+4),g=el('div','go');for(const x of near){const a=el('a',x.y===y?'on':'',(dones()['h/'+yn(x.y)+'|'+x.e]?'✓ ':'')+yn(x.y)+'年　'+x.e);a.href='#'+v+'/'+x.y;g.append(a)}ev.append(el('h4','','前後の出来事'),g);ev.scrollTop=0}
 document.querySelectorAll('#bar button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v,true));
 const full=on=>{document.body.classList.toggle('full',on);try{localStorage.setItem('mapFull',on?'1':'')}catch(e){}};
 document.getElementById('hide').onclick=()=>full(true);document.getElementById('show').onclick=()=>full(false);

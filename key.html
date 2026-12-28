@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>鍵を入れる</title><link rel="stylesheet" href="style.css"><style>
+ol{padding-left:1.4em}ol li{margin:0 0 14px}#k{width:100%;min-height:50px;padding:8px 14px;border:1.5px solid var(--rule);border-radius:10px;background:none;color:inherit;font-size:17px;margin:0 0 10px}#msg{font-weight:700;margin:12px 0 0}
+</style></head><body><script src="lesson.js"></script><header><h1><small>鍵を入れる</small></h1><nav><a href="rest.html">まだの項目</a></nav></header><main>
+<article class="c0"><h3>チェックをウィジェットにも伝える</h3><p>GitHubで、このページだけに書き込める鍵を1つ作り、下の欄に貼ります。1回だけです。</p><ol>
+<li><a class="go" href="https://github.com/settings/personal-access-tokens/new?name=himekuri&amp;description=himekuri%20done&amp;target_name=studyingstupid&amp;expires_in=365&amp;contents=write">GitHubの鍵を作るページを開く</a><br>ログインを求められたら、ログインします。</li>
+<li><b>Repository access</b> で <b>Only select repositories</b> を選び、<b>himekuri</b> だけを選びます。</li>
+<li><b>Permissions</b> に <b>Contents：Read and write</b> があることを確かめます（はじめから入っているはずです）。ほかは足しません。</li>
+<li>いちばん下の <b>Generate token</b> を押し、出てきた長い文字（github_pat_ で始まる）をコピーします。</li>
+<li>ここに貼って「保存」を押します。</li></ol>
+<form id="f"><input id="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="鍵"><button class="nx">保存</button></form><p id="msg" role="status"></p></article>
+<article class="c0"><h4>知っておくこと</h4><ul><li>鍵は、このブラウザの中だけに残ります。ほかの人に見せたり、チャットに貼ったりしないでください。</li><li>「理解した」の一覧は、公開の置き場所に入ります。見ようと思えば、だれでも見られます。</li><li>鍵は1年で切れます。切れたら、同じ手順で作り直します。</li></ul><p><button class="al" id="del" type="button">この鍵を消す</button></p></article></main><script>
+const k=document.getElementById('k'),g=document.getElementById('msg'),say=x=>{g.textContent=x},T={ok:'保存できました。これからは自動で送ります。',bad:'鍵がちがうようです。はじめから終わりまでコピーできているか、確かめてください。',write:'鍵は合っていますが、書き込めません。手順2の himekuri と、手順3の Contents：Read and write を確かめて、作り直してください。',net:'つながりませんでした。少し待って、もう一度押してください。'};
+if(ls('ghk'))say(ls('ghe')?'前の鍵は使えませんでした。新しい鍵を入れてください。':'鍵は入っています。');
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const v=k.value.trim();if(!/^github_pat_\w{20,}$/.test(v)){say('github_pat_ で始まる文字を貼ってください。');return}say('確かめています…');const old=ls('ghk');lp('ghk',v);lp('ghe',null);
+// 今あるチェックを全部送る。書けるかどうかも、印を1つ入れて確かめる
+const q=ls('dq')||{};for(const i in dones())if(!(i in q))q[i]=1;q['_/key']=1;lp('dq',q);const r=await sync();if(r==='ok'){k.value='';say(T.ok);setDone('_/key',false)}else{lp('ghk',old);const z=ls('dq')||{};delete z['_/key'];lp('dq',z);say(T[r]||T.net)}};
+document.getElementById('del').onclick=()=>{lp('ghk',null);lp('ghe',null);say('このブラウザから鍵を消しました。GitHubの側の鍵は、GitHubの設定で消せます。')};
+</script></body></html>
