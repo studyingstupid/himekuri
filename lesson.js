@@ -50,7 +50,8 @@ const now=ls('dq')||{};for(const i in q)if(now[i]===q[i])delete now[i];for(const
 const later=()=>{clearTimeout(tm);if(ls('ghk'))tm=setTimeout(()=>sync(),Math.max(4000,(ls('ght')||0)+36e4-Date.now()))};
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ls('ghk')&&Object.keys(ls('dq')||{}).length&&Date.now()-(ls('ght')||0)>12e4)sync()});
 if(ls('ghk')){if(Object.keys(ls('dq')||{}).length)later();else if(Date.now()-(ls('ghr')||0)>6e5)sync()}
-const tick=(id,f)=>{const l=E('label','ck'),i=E('input'),s=E('span','','理解した');i.type='checkbox';i.checked=!!dones()[id];i.onchange=()=>{if(!setDone(id,i.checked)){i.checked=!i.checked;s.textContent='保存できませんでした。Safariのプライベートブラウズを切ってください';return}if(f)f(i.checked)};l.append(i,s);return l};
+// 歴史・地理・政経・単語・文法は、間違えた問題だけをウィジェットが覚えて復習に出すので、チェックを付けない
+const tick=(id,f)=>{if(/^[hqkwg]\//.test(id))return document.createDocumentFragment();const l=E('label','ck'),i=E('input'),s=E('span','','理解した');i.type='checkbox';i.checked=!!dones()[id];i.onchange=()=>{if(!setDone(id,i.checked)){i.checked=!i.checked;s.textContent='保存できませんでした。Safariのプライベートブラウズを切ってください';return}if(f)f(i.checked)};l.append(i,s);return l};
 // 一覧：チェック済みは下にたたむ。rows=[[要素,印]]
 const fold=(box,rows)=>{const j=dones(),on=rows.filter(r=>j[r[1]]);box.append(...rows.filter(r=>!j[r[1]]).map(r=>r[0]));if(on.length){const d=E('details','dl');d.append(E('summary','','理解した（'+on.length+'）'),...on.map(r=>r[0]));box.append(d)}};
 addEventListener('DOMContentLoaded',()=>{const nav=document.querySelector('header nav'),base=/\/d\/[^/]*$/.test(location.pathname)?'../':'';if(nav&&!/(rest|key)\.html$/.test(location.pathname)){const a=E('a','','まだの項目');a.href=base+'rest.html';nav.append(a)}

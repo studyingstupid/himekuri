@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>8つの言葉の道</title><link rel="stylesheet" href="style.css"><style>
+.lang{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.lang a{padding:9px 14px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:20px;color:inherit;text-decoration:none;font-weight:600}.lang a[aria-current]{border-color:#1f8a63;background:color-mix(in srgb,#1f8a63 14%,transparent)}
+.rw{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)}.rw p{margin:.2em 0}.rw .ex{font-size:1.2rem;font-weight:700;overflow-wrap:anywhere}.rw .sub b{margin:0;padding:0;text-decoration:underline;text-underline-offset:4px}.rw i,.tb i{font-style:normal;color:#1f7a58}
+.tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.tb>div{padding:10px 12px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px}.tb p{margin:0}.tb small{display:block;opacity:.75}.tb b{font-size:1.25rem;overflow-wrap:anywhere}
+.pn{display:flex;gap:8px;margin:16px 0}.pn a{flex:1;text-align:center;padding:12px 6px;border:1.5px solid #1f8a63;border-radius:12px;color:inherit;text-decoration:none;font-weight:700}
+@media(prefers-color-scheme:dark){.rw i,.tb i{color:#7fe0b6}}
+</style></head><body><script src="lesson.js"></script><header><h1><small>8つの言葉の道</small></h1><nav><a href="./">今日の日めくり</a><a href="lang.html">課の一覧</a><a href="gram.html">くわしい文法</a></nav></header><main id="m"></main><script>
+// lang.html#fr-2 で、その言語の第2課。# なしで一覧。中身は lang/番号.json（lang.py が書く）
+const m=document.getElementById('m'),L={fr:['フランス語','fr-FR'],de:['ドイツ語','de-DE'],es:['スペイン語','es-ES'],it:['イタリア語','it-IT'],zh:['中国語','zh-CN'],ru:['ロシア語','ru-RU'],la:['ラテン語',''],el:['ギリシャ語','']};
+const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+const put=(n,f)=>{for(const x of String(f).split(/(\[[^\]]*\])/))if(x)n.append(x[0]==='['?E('i','',x.slice(1,-1)):x);return n},bare=f=>f.replace(/[\[\]]/g,'');
+const yomi=p=>{const n=E('p','sub');for(const x of String(p).split(/(【[^】]*】)/))if(x)n.append(x[0]==='【'?E('b','',x.slice(1,-1)):x);return n};
+const say=(b,x,v)=>{const s=v&&speak(x,v);if(s)b.append(s)};
+let run=0;
+async function draw(){const me=++run,ix=await J('lang/index.json'),h=location.hash.match(/^#([a-z]{2})-(\d{1,3})$/),n=h?Number(h[2]):0;
+if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const a=E('article','c0');a.append(E('h3','','課の一覧'),E('p','',ix?'120課で、日常の会話ができるくらいを目ざします。いま '+ix.n+'課まであります。1課に、言葉8つ・文2つ・文法1つです。':'読みこめませんでした。もう一度開いてください。'));m.append(a);
+if(ix)for(const l in L){const d=E('details','g'),b=E('div','lang');d.append(E('summary','',L[l][0]));ix.themes.forEach((t,i)=>{const x=E('a','',(i+1)+' '+t);x.href='#'+l+'-'+(i+1);b.append(x)});d.append(b);a.append(d)}return}
+const l=h[1],D=await J('lang/'+String(n).padStart(3,'0')+'.json');if(me!==run)return;m.textContent='';const x=D&&D.l[l],a=E('article','c0'),v=L[l][1];if(!x){m.append(E('p','','読みこめませんでした。'));return}
+document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const b=E('a','',L[k][0]);b.href='#'+k+'-'+n;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
+a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k));for(const s of x.s)a.append(E('p','',s));
+const t=E('div','tb');for(const c of x.tab){const d=E('div');d.append(E('small','',c[0]),put(E('b'),c[1]),yomi(c[2]),E('p','',c[3]));say(d,bare(c[1]),v);t.append(d)}a.append(E('h4','','形の表'),t,E('h4','','例文'));
+for(const c of x.c){const d=E('div','rw');d.append(E('p','ex',c[0]));say(d,c[0],v);d.append(E('p','',c[1]));a.append(d)}
+a.append(E('h4','','そのまま使える文'));for(const p of x.p){const d=E('div','rw');d.append(E('p','ex',p[0]),yomi(p[1]));say(d,p[0],v);d.append(E('p','',p[2]),E('p','sub',p[3]));a.append(d)}
+a.append(E('h4','','言葉'));for(const w of x.w){const d=E('div','rw');d.append(E('p','ex',w[0]),yomi(w[1]));say(d,w[0],v);d.append(E('p','',w[2]+'（'+w[3]+'）'));a.append(d)}
+if(!v)a.append(E('p','sub',L[l][0]+'は、iPhoneに声がないので読み上げはありません。線の引いてある所を強く読んでください。'));
+const p=E('div','pn');if(n>1){const b=E('a','','‹ 前の課');b.href='#'+l+'-'+(n-1);p.append(b)}if(n<ix.n){const b=E('a','','次の課 ›');b.href='#'+l+'-'+(n+1);p.append(b)}a.append(p);const y=E('a','go top','▶ '+L[l][0]+'の動画・音声');y.href='gram.html#av-'+l;m.append(y);scrollTo(0,0)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
