@@ -1,6 +1,9 @@
 """英文精読（論文と難文）を書き出す。使い方: python3 -I long.py 日付 入力.json 原文のフォルダ
 入力 = 英文の配列。1本 = {g:"論文"か"難文", k:題（12字まで）, by:作者と作品, y:年, src:出典の説明, id:Gutenbergの番号, end:最後の数語,
  parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文],
+ old:古い言い方の注 [{w:本文の中の表現（原文どおり。60字まで）, k:種, now:今の自然な英語で言うと（60字まで）, n:注（日本語60字まで。今も使うか、どこがちがうか）}] を3〜8つ。本人の希望で必ず付ける（2026-12-31）。
+   種 k は OLD のどれか。必ず拾う順：①今は使わない・意味が変わった語（suffer＝許す、want＝欠けている、without＝外に） ②前置詞＋関係詞（to which など。今は前置詞を後ろに置くほうが自然か、that にはできないこと、も書く）、that which＝what、he that＝〜する人、離れた先行詞を受ける that ③倒置・省略・do を使わない否定・shall や should の古い使い方・仮定法の be ④固い書き言葉。
+   今も正しくて書き言葉で使うものは「固い」、ほとんど見ないものは「古風」、使わないものは「廃れた」「古語」と、はっきり分ける。迷う語は辞書（archaic・dated・formal の印）をウェブで見て決める。並びは本文に出る順,
  deep:[{h,t,q,ja}] 深掘りを4〜5（手本は lesson/long-2026-12-26.json。lesson.py の dcheck の形。順番は ①作品や本のどの場面・どの部分の話か ②だれへの答えか・時代 ③たとえや語の、かくれた意味や引用 ④いまにつながる所。確かなことだけ）,
  prevja:この前の文章の要旨, nextja:この続きの文章の要旨（各20〜160字。前と続きの原文は、この道具が自動で切り出す。無いまま一度実行すると、その原文が表示されるので、読んで書く）,
  beforetr と aftertr:前と続きの原文の全訳 [{s:その段落の最初の数語（原文どおり）, ja:その段落の自然な全訳}]。はじめから終わりまで、抜かさず順に、2〜4文ずつ（続きは4〜6段落、前は2〜3段落）。原文が無い側は書かない,
@@ -11,6 +14,10 @@ import json, sys, re, pathlib, random
 sys.dont_write_bytecode = True; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lesson import dcheck
 R = pathlib.Path(__file__).parent
+OLD = {'古語', '廃れた', '古風', '文語', '固い', '意味の変化', '前置詞＋関係詞', '古い関係詞', '関係詞のはなれ', '倒置', '省略', '語順', '古い否定', '古い do', '古い仮定法', '古いつづり', '古い句読点', 'イギリス'}
+def ocheck(o, t, least=3):
+    if not isinstance(o, list) or not least <= len(o) <= 8: return ['old（古い言い方の注）を3〜8つ']
+    return ['old：' + str(z.get('w')) + '（本文どおりの表現・種・今の英語・注。各60字まで）' for z in o if z.get('w', '\0') not in t or z.get('k') not in OLD or not z.get('now') or not z.get('n') or max(len(z[f]) for f in ('w', 'now', 'n')) > 60]
 def load(root, i):
     fs = [f for f in (pathlib.Path(root) / str(i)).rglob('*.txt') if 'LICENSE' not in f.name.upper()]
     b = max(fs, key=lambda f: f.stat().st_size).read_bytes()
@@ -59,7 +66,7 @@ if __name__ == '__main__':
         if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or int(x['y']) > 1928: e.append('q・w・k・g・y')
         if not 2 <= len(x['parts']) <= 10 or not all(p.get('ja') and p.get('n') for p in x['parts']): e.append('parts')
         if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4: e.append('intro・point')
-        e += dcheck(x.get('deep'))
+        e += dcheck(x.get('deep')) + ([] if m else ocheck(x.get('old'), ' '.join(p['t'] for p in x['parts'])))
         if not m:
             x['before'], x['after'] = round_(load(sys.argv[3], x['id']), x)
             for f in ('before', 'after'):
@@ -74,7 +81,7 @@ if __name__ == '__main__':
         x.pop('end'); out.append(x); print('○', x['g'], x['k'], n, '字')
     if bad: sys.exit(1)
     (R / 'lesson' / f'long-{d}.json').write_text(json.dumps({'date': d, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'n': i, 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for i, x in enumerate(out)]
+    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'n': i, 'od': [[z['w'], z['now']] for z in x['old']], 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for i, x in enumerate(out)]
     # 英作は、英文のあいだのでたらめな場所に入れる（1本目は英文）
     dice = random.Random(d); ews = [{'g': '英作', 'k': x['k'], 'n': i, 'ew': {f: v for f, v in x['ew'].items() if f != 'ex'}} for i, x in enumerate(out)]; dice.shuffle(ews)
     room = [i for i in range(len(now)) for _ in range(2)]; dice.shuffle(room)  # 1本の英文のあとに、続けて2つまで
