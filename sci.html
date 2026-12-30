@@ -7,7 +7,7 @@ article{scroll-margin-top:12px}.big .fm{font-size:24px}.miss{border-left:4px sol
 // 理数の必修と公式の解説。sci.html#m2-deriv で1項目、sci.html#数学II でその科目の一覧、# なしで全部。中身は sci/<印>.json（sci.py が書く）
 const m=document.getElementById('m'),S={m1:'数学I',ma:'数学A',m2:'数学II',mb:'数学B',m3:'数学III',mc:'数学C',ch:'化学',ph:'物理',bi:'生物',ge:'地学',it:'情報I'};
 const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),one=f=>f.replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g,'$1/$2');
-// 必修：course.json＝科目ごとの順番、must.json＝日付ごとの11個
+// 必修：course.json＝科目ごとの順番、must.json＝日付ごとの11個（ウィジェットは日付でなく course.json の順に進む）
 let must={},course={},done=new Set(),days0='';const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
 const plan=async()=>{const[a,b]=await Promise.all([J('sci/must.json'),J('sci/course.json')]);must=a||{};course=b||{};done=new Set(Object.values(must).flat());const t=new Date(Date.now()+9*36e5).toISOString().slice(0,10);days0=Object.keys(must).filter(d=>d<=t).sort().pop()||''};
 const pos=i=>{const c=course[i.split('-')[0]]||[],k=c.findIndex(x=>x[0]===i);return k<0?'':'　'+(k+1)+'/'+c.length},row=(x,s)=>{const c=E('a','li');c.href='#'+x[0];if(s)c.append(E('small','',s));c.append(E('b','',x[2]),E('span','',one(x[4])));return c};
@@ -25,7 +25,7 @@ const c=(course[p]||[]).filter(z=>b.some(y=>y.id===z[0])),u=c.findIndex(z=>z[0]=
 const D=must[days0]||[],q2=D.indexOf(h);if(q2>=0&&D[q2+1]){const o=E('a','go','今日の必修の次へ：'+S[D[q2+1].split('-')[0]]);o.href='#'+D[q2+1];const z=E('p','nav2');z.append(o);a.append(z)}a.append(tick('s/'+h),n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
 document.title='理数の必修';const[ks,dd]=await Promise.all([J('sci/keys.json'),J('sci/days.json')]);await plan();if(me!==run)return;m.textContent='';
 
-if(days0){const a=E('article','c0');a.append(E('h3','',md(days0)+' の必修'),E('p','sub','高校の理数11科目を、初歩から大学入試レベルまで、毎日1つずつ'));for(const i of must[days0]){const x=(ks||[]).find(y=>y[0]===i);if(x)a.append(row(x,(dones()['s/'+i]?'✓ 理解した　':'')+x[1]+pos(i)))}m.append(a)}
+if(days0){const a=E('article','c0');a.append(E('h3','',md(days0)+' の必修'),E('p','sub','高校の理数11科目を、初歩から大学入試レベルまで、解いた分だけ先へ進みます'));for(const i of must[days0]){const x=(ks||[]).find(y=>y[0]===i);if(x)a.append(row(x,(dones()['s/'+i]?'✓ 理解した　':'')+x[1]+pos(i)))}m.append(a)}
 const j=E('div','jump');m.append(j);let to=null;const days=Object.entries(dd||{}).sort((a,b)=>a[0]<b[0]?1:-1);
 for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.flatMap(([t,v])=>v.filter(x=>x[1]===s).map(x=>[t,...x]));if(!l.length&&!d.length)continue;
 const a=E('article','c0');a.append(E('h3','',s));if(s===h)to=a;const o=E('a','',s);o.href='#'+s;j.append(o);

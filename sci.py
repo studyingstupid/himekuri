@@ -5,6 +5,8 @@
  n：項目の名前（20字まで）。k：公式・きまり・言葉・記号・計算。f：覚える形（ウィジェットの1枚。1〜3行、1行の幅9まで。分数は {上/下} で1行だけ、分数の中に x² などの小さい数字は使えない）
  t：短い説明（2行まで、1行の幅9.3まで。f が3行なら1行）。g：ページに大きく出す正式な形（f と違うときだけ）
  why：解説の段落（2〜4個、1つ30〜200字）。words：[{w,m}] 記号と言葉。ex：例題2つ [{q, s:[{p,m?}], a}]。miss：まちがえやすい所。rel：[{f,t}] いっしょに覚える公式（1〜4個）
+ ck：確認の2択 [問い（28字まで）, 正解（12字まで）, まちがい（12字まで）, 理由（40字まで）]。ウィジェットで、公式のカードのすぐあとに出る。f と t を見れば解ける、いちばん大事な所を1つ。計算は小さな数で。まちがいは、よくあるまちがいから。答えは1つに決まるように。2026-12-31からの項目には必ず付ける
+ 先取り：本人は日付ではなく、解いた分だけ先へ進む。python3 -I sci.py ahead 回数 で、まだ無い項目が、いちばん早い回から「回数」回ぶん出る（1回＝11科目から1つずつ）。書いて足すだけでよい（must の記録は、その日が来たら4:21の作業がする）
  d：足した日。書き出し先は sci/<印>.json（ページ用）と sci/keys.json（ウィジェット用の短い一覧）"""
 import json, re, sys, pathlib, xml.dom.minidom as X
 sys.dont_write_bytecode = True
@@ -29,6 +31,9 @@ def check(x):
     if len(q) != 2 or not all(y.get('q') and y.get('a') and y.get('s') and all(z.get('p') for z in y['s']) for y in q): e.append('ex は2つ')
     if not x.get('miss') or not x.get('rel') or not all(y.get('f') and y.get('t') for y in x['rel']): e.append('miss か rel')
     if not re.fullmatch(r'\d{4}-\d\d-\d\d', str(x.get('d'))): e.append('d')
+    c = x.get('ck')
+    if c or str(x.get('d')) >= '2026-12-31':
+        if not isinstance(c, list) or len(c) != 4 or not all(c) or len(c[0]) > 28 or max(len(c[1]), len(c[2])) > 12 or c[1] == c[2] or len(c[3]) > 40: e.append('ck（確認の2択）は [問い28字, 正解12字, まちがい12字, 理由40字]')
     if x.get('svg'):
         v = x['svg']
         if not v.startswith('<svg xmlns=') or re.search('<script|foreignObject|href', v) or not x.get('alt'): e.append('svg の形')
@@ -51,12 +56,21 @@ if __name__ == '__main__':
             if not ok: print('× まだ無い項目がある'); sys.exit(1)
             done[d] = ids; M.write_text(json.dumps(done, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); print('○', d, len(ids), '個')
         sys.exit()
+    if sys.argv[1] == 'ahead':
+        C = json.loads((S / 'course.json').read_text(encoding='utf-8')); k = int(sys.argv[2]) if len(sys.argv) > 2 else 1; got = {p: {x['id'] for x in bank(p)} for p in SUB}; out = 0
+        for u in range(max(map(len, C.values()))):
+            left = [(p, C[p][u]) for p in SUB if u < len(C[p]) and C[p][u][0] not in got[p]]
+            if left and out < k:
+                out += 1; print(f'■ 第{u + 1}回')
+                for p, (i, n) in left: print(' ', i, SUB[p], n, f'{u + 1}/{len(C[p])}', '｜前は', C[p][u - 1][1] if u else 'なし', '｜次は', C[p][u + 1][1] if u + 1 < len(C[p]) else 'おわり')
+        if not out: print('全部ある')
+        sys.exit()
     S.mkdir(exist_ok=True); bad = 0; new = 0
     for x in json.load(open(sys.argv[1], encoding='utf-8')):
         e = check(x)
         if e: bad += 1; print('×', x.get('id'), x.get('n'), e); continue
         p = x['id'].split('-')[0]; b = [y for y in bank(p) if y['id'] != x['id']] + [x]; new += 1
         (S / f'{p}.json').write_text(json.dumps(b, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    al = [[x['id'], x['s'], x['n'], x['k'], x['f'], x['t']] for p in SUB for x in bank(p)]
+    al = [[x['id'], x['s'], x['n'], x['k'], x['f'], x['t']] + ([x['ck']] if x.get('ck') else []) for p in SUB for x in bank(p)]
     (S / 'keys.json').write_text(json.dumps(al, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('○', new, '×', bad, '全部で', len(al), '項目'); sys.exit(1 if bad else 0)
