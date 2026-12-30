@@ -45,7 +45,7 @@ body.full #views{top:env(safe-area-inset-top)}
 // 3つの地図は別々のページ（world.html／jhist.html／geo.html）のまま。開いたタブだけ読み込み、一度開いたものは状態を保ったまま切り替える
 const V={world:'world.html',jhistory:'jhist.html',geo:'geo.html'};
 const frames={},box=document.getElementById('views'),ld=document.getElementById('loading');
-function go(v,push){let y='';[v,y]=String(v||'').split('/');if(v==='q'){place(y);return}if(!V[v])v='world';
+function go(v,push){let y='';[v,y]=String(v||'').split('/');if(v==='q'||v==='h'){place(y);return}if(!V[v])v='world';
  if(!frames[v]){const f=document.createElement('iframe');f.src=V[v]+(/^-?\d+$/.test(y||'')?'?y='+y:'');f.title=v;ld.style.display='flex';f.onload=()=>{if(f.classList.contains('on'))ld.style.display='none'};box.appendChild(f);frames[v]=f}
  else{ld.style.display='none';if(/^-?\d+$/.test(y||''))try{const w=frames[v].contentWindow,s=w.document.getElementById('slider');let n=+y;if(s)n=Math.max(+s.min,Math.min(+s.max,n));w.setY(typeof w.yr==='function'?w.yr(n):n)}catch(e){}}
  event(v,y);tab(v,push)}
@@ -68,30 +68,31 @@ async function event(v,y){const k=v==='jhistory'?'j':v==='world'?'w':'',my=++tur
 // 地理の問題（歴史200問）の答え：#q/<card.html と同じ形の中身>。場所は map/geo.json（問い → 地図・場所）。地図をその場所へ動かし、説明を重ねる
 const unpack=s=>{try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch(e){return null}},S=(x,n)=>typeof x==='string'?x.replace(/<[^>]*>/g,'').slice(0,n):'';
 const LOOK=`(function(q){const H=innerHeight,W=innerWidth,low=W<800?.56:.1;if(window.qmark){qmark.remove();qmark=null}
+if(q[0]==='h'){const y=q[5];setY(typeof yr==='function'?yr(y):y);map.stop();map.setView([q[1],q[2]],q[3],{animate:false});map.panBy([0,H*(W<800?.22:0)],{animate:false});window.qmark=L.circleMarker([q[1],q[2]],{radius:9,color:'#fff',weight:3,fillColor:'#d3222a',fillOpacity:1,interactive:false}).addTo(map).bindTooltip(q[4],{permanent:true,direction:'bottom',offset:[0,9]});return null}
 if(q[0]==='world'){setY(2025);map.setView([q[1],q[2]],q[3],{animate:false});map.panBy([0,H*(W<800?.22:0)],{animate:false});map.stop();window.qmark=L.circleMarker([q[1],q[2]],{radius:9,color:'#fff',weight:3,fillColor:'#d3222a',fillOpacity:1,interactive:false}).addTo(map).bindTooltip(q[4],{permanent:true,direction:'bottom',offset:[0,9]});return null}
 const k=q[1],n=q[2],see={paddingTopLeft:[24,90],paddingBottomRight:[24,H*low],animate:false};
 if(k==='p'){const p=Object.values(P).find(x=>x.name===n);sel=null;if(n==='東京都'){map.setView([35.7,139.45],8,{animate:false});map.panBy([0,H*(W<800?.22:0)],{animate:false})}else map.fitBounds(polys[p.code].getBounds(),{...see,maxZoom:8});window.qmark=L.polygon(p.shape,{color:'#d3222a',weight:3,fill:false,interactive:false}).addTo(map);render();return {k,code:p.code,name:p.name,origin:p.origin,disputed:p.disputed,products:p.products,spots:SPOTS.filter(s=>s.pref===p.code).map(s=>s.name)}}
 const o=(k==='s'?SPOTS:GEO).find(x=>x.name.startsWith(n));for(const g in GK)if(k==='g'&&GK[g][2].includes(o.kind))gon[g]=true;sel=o;drawLines();if(o.line)map.fitBounds(o.line,{...see,maxZoom:8});else{map.setView(o.ll||[o.lat,o.lng],k==='s'?8:7,{animate:false});map.panBy([0,H*(W<800?.22:0)],{animate:false})}
 const at=o.ll||[o.lat,o.lng];window.qmark=L.circleMarker(at,{radius:15,color:'#d3222a',weight:3,fill:false,interactive:false}).addTo(map);render();return {k,name:o.name,desc:o.desc,tip:o.tip,origin:o.origin,disputed:o.disputed}})`;
-async function place(s){const c=unpack(s),my=++turn;if(!c||!/^q\/./.test(c.id)){go('geo');return}const q=(await fetch('geo.json').then(r=>r.ok?r.json():{}).catch(()=>({})))[c.id.slice(2)];if(my!==turn)return;if(!q){location.replace('../card.html#'+s);return}
+async function place(s){const c=unpack(s),my=++turn;if(!c||!/^[qh]\/./.test(c.id)){go('geo');return}const hi=c.id[0]==='h',id=c.id.slice(2);let q=null,yy=0;if(hi){let h=2166136261;for(const z of id)h=Math.imul(h^z.codePointAt(0),16777619)>>>0;const e=(await fetch('../bank/at/'+((h^h>>>16)&15).toString(16)+'.json').then(r=>r.ok?r.json():{}).catch(()=>({})))[id];if(e){yy=e[1];q=[e[0],e[2],e[3],e[0]==='world'?4.5:e[3]>127.4?7.25:5,e[4],yy]}}else q=(await fetch('geo.json').then(r=>r.ok?r.json():{}).catch(()=>({})))[id];if(my!==turn)return;if(!q){location.replace('../card.html#'+s);return}
  const v=q[0],back=turn;if(!frames[v])go(v);tab(v);turn=back;const f=frames[v];let x=null;for(let n=0;n<120;n++){try{if(f.contentWindow.eval('typeof map!=="undefined"&&typeof render==="function"&&document.readyState==="complete"'))break}catch(e){}await new Promise(z=>setTimeout(z,100))}if(my!==turn)return;ld.style.display='none';
- try{x=f.contentWindow.eval(LOOK)(q)}catch(e){console.log('place: '+e)}
+ try{x=f.contentWindow.eval(LOOK)(hi?['h',...q.slice(1)]:q)}catch(e){console.log('place: '+e)}
  ev.textContent='';ev.hidden=false;ev.classList.remove('min');const h=el('div','top'),b=el('b','',S(c.k,60)),z=el('button','','地図を見る');z.type='button';z.onclick=()=>{const m=ev.classList.toggle('min');z.textContent=m?'説明を読む':'地図を見る';ev.scrollTop=0};h.append(b,z);ev.append(h);
- if(c.y)ev.append(el('h4','','問い'),el('p','',S(c.y,60)));if(c.n)ev.append(el('h4','','答えのポイント'),el('p','now',S(c.n,120)));
- if(v==='world'&&/^例：/.test(q[4]))ev.append(el('p','','地図の印は、'+q[4].slice(2)+'です。'));
+ if(c.y)ev.append(el('h4','','問い'),el('p','',S(c.y,60)));if(c.n)ev.append(el('h4','','答えのポイント'),el('p','now',S(c.n,120)));if(hi){ev.append(el('h4','','地図'),el('p','',yn(yy)+'年ごろの'+(q[0]==='world'?'世界':'日本とまわり')+'。赤い印は'+q[4]+'です。'));const k=S(c.k,60),t=/年$/.test(k)?id.replace(/は何年？$/,''):k,m=q[0]==='world'?'w':'j',a=[];for(const s of c.s==='日本史'?['j']:['w'])for(const x of await fetch('ev/'+s+Math.floor(yy/100)+'.json').then(r=>r.ok?r.json():[]).catch(()=>[]))if(x.e.includes(t)||x.y===yy&&(t.length>2&&(x.a+x.b).includes(t)))a.push(x);if(my!==turn)return;const x=a[0];if(x)for(const[h,f]of[['きっかけ','a'],['何が起きたか','b'],['その後・つながり','c']])ev.append(el('h4','',h),el('p','',x[f]))}
+ if(!hi&&v==='world'&&/^例：/.test(q[4]))ev.append(el('p','','地図の印は、'+q[4].slice(2)+'です。'));
  if(x&&x.k!=='p'&&x.desc)ev.append(el('h4','',x.name),el('p','',S(x.desc,600)));if(x&&x.tip)ev.append(el('h4','','豆知識'),el('p','',S(x.tip,400)));
  if(x&&x.origin)ev.append(el('h4','',(x.k==='p'?'県名':'名前')+'の由来'+(x.disputed?'（諸説あり）':'')),el('p','',S(x.origin,400)));
  if(x&&x.products)ev.append(el('h4','','特産物・産業'),el('p','',x.products.join('、')));
  if(x&&x.k==='p'){ev.append(el('h4','','おもな名所'),el('p','',x.spots.join('、')));const g=el('button','more','この県の名所を地図で見る');g.type='button';g.onclick=()=>{ev.hidden=true;f.contentWindow.eval('openPref(P['+Number(x.code)+'])')};ev.append(g)}
- const g=el('div','go');for(const l of(Array.isArray(c.u)?c.u:[]).slice(0,3))if(Array.isArray(l)&&/^https:\/\//.test(l[1])){const a=el('a','',(/google/.test(l[1])?'Googleマップで見る':S(l[0],30))+' ›');a.href=l[1];a.target='_blank';a.rel='noopener';g.append(a)}
- const m=el('a','','動画をさがす ›');m.href='../video.html#'+encodeURIComponent('地理')+'~'+encodeURIComponent(S(c.k,40));g.append(m);ev.append(tick(c.id),el('h4','','もっと知る'),g);ev.scrollTop=0}
+ const g=el('div','go');for(const l of(Array.isArray(c.u)?c.u:[]).slice(0,3))if(Array.isArray(l)&&/^https:\/\//.test(l[1])&&!l[1].includes('/himekuri/map/')){const a=el('a','',(/google/.test(l[1])?'Googleマップで見る':S(l[0],30))+' ›');a.href=l[1];a.target='_blank';a.rel='noopener';g.append(a)}
+ const m=el('a','','動画をさがす ›');m.href='../video.html#'+encodeURIComponent(hi?S(c.s,10):'地理')+'~'+encodeURIComponent(S(c.k,40));g.append(m);ev.append(tick(c.id),el('h4','','もっと知る'),g);ev.scrollTop=0}
 document.querySelectorAll('#bar button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v,true));
 const full=on=>{document.body.classList.toggle('full',on);try{localStorage.setItem('mapFull',on?'1':'')}catch(e){}};
 document.getElementById('hide').onclick=()=>full(true);document.getElementById('show').onclick=()=>full(false);
 try{if(localStorage.getItem('mapFull'))full(true)}catch(e){}
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-let start=location.hash.slice(1);if(!V[start.split('/')[0]]&&!start.startsWith('q/')){try{start=localStorage.getItem('mapTab')}catch(e){}}
-go(V[String(start).split('/')[0]]||String(start).startsWith('q/')?start:'world');
+let start=location.hash.slice(1);if(!V[start.split('/')[0]]&&!/^[qh]\//.test(start)){try{start=localStorage.getItem('mapTab')}catch(e){}}
+go(V[String(start).split('/')[0]]||/^[qh]\//.test(String(start))?start:'world');
 </script>
 </body>
 </html>

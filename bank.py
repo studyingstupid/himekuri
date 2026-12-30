@@ -1,10 +1,12 @@
 """歴史の一問一答の問題集（ウィジェット「歴史200問」が読む）。山川「よくでる一問一答」と同じ数（日本史2300・世界史2700）が目標。問題文は全部自作。
-問題は bank/j<周>.txt（日本史）と bank/w<周>.txt（世界史）。1行＝「章|種|問い|答え|年|解説|まちがい3つ（,で区切る）」
+問題は bank/j<周>.txt（日本史）と bank/w<周>.txt（世界史）。1行＝「章|種|問い|答え|年|解説|まちがい3つ（,で区切る）|場所|地図の年」
   1周＝30章×10問＝300問。1日分（1コマ）は、そのうち6章ずつ（章を5で割った余りが同じもの）。5日で全時代を1周する。
+  場所：答えを押したときに地図で開く所。bank/places.json の名前。新しい所は「名前@緯度,経度」と書けば、add が places.json に足す
+  地図の年：年が空のときだけ、地図で開く年を書く（だいたいでよい。前431 の形。範囲は 前2500〜2025）
   種：人 戦 条 法 文 制 役 所 語。年は西暦の数字だけ（前431 のように書く。無ければ空）
 使い方: python3 -I bank.py next [コマ数]   … 次に書く周と章、もう使った答えを出す
         python3 -I bank.py add 入力.txt j|w 周 … 確かめて書き足す（×があれば何も書かない）
-        python3 -I bank.py build            … bank/day/ と bank/index.json を書き出す"""
+        python3 -I bank.py build            … bank/day/・bank/at/（問い → 地図の場所と年）・bank/index.json を書き出す"""
 import sys, json, pathlib, re, random, datetime
 B = pathlib.Path(__file__).parent / 'bank'; GOAL = dict(j=2300, w=2700); START = '2026-12-30'
 CH = dict(j='旧石器・縄文・弥生|小国の分立とヤマト政権|飛鳥時代|奈良時代の政治|奈良・平安初期の文化と政治|摂関政治と地方|国風文化と武士のおこり|院政と平氏|鎌倉幕府の成立|鎌倉時代の社会と元寇|鎌倉文化|南北朝と室町幕府|室町時代の社会と一揆|室町文化と戦国大名|織豊政権と桃山文化|江戸幕府の成立|鎖国と江戸初期の外交|江戸時代の産業と経済|文治政治と元禄文化|三大改革と田沼政治|江戸後期の学問と化政文化|開国|幕末の動き|明治維新|自由民権運動と憲法|条約改正・日清・日露戦争|産業革命と明治の文化|大正デモクラシー|昭和の恐慌と戦争|戦後の日本'.split('|'),
@@ -14,11 +16,21 @@ def era(s, c):
     return '世界史・' + {**{c: '中国' for c in (5, 6, 7, 8, 12, 13, 14, 15, 26)}, **{c: '西亜' for c in (1, 9, 16)}, 4: '南亜', 17: 'アジア', 25: 'アジア', 21: '欧米', 24: '欧米', **{c: '現代' for c in (27, 28, 29, 30)}}.get(c, '欧州')
 def rows(p): return [l.split('|') for l in p.read_text(encoding='utf-8').split('\n') if l.strip()] if p.exists() else []
 def book(s): return {r: rows(B / f'{s}{r}.txt') for r in range(1, 10) if (B / f'{s}{r}.txt').exists()}
+def spots(): return json.loads((B / 'places.json').read_text(encoding='utf-8'))
+def spot(v):
+    n, _, p = v.partition('@'); m = re.fullmatch(r'(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)', p)
+    return n, ([float(m[1]), float(m[2])] if m and -60 <= float(m[1]) <= 75 and -180 <= float(m[2]) <= 180 else None) if p else spots().get(n)
+def shard(q):
+    h = 2166136261
+    for c in q: h = ((h ^ ord(c)) * 16777619) & 0xffffffff
+    return '0123456789abcdef'[(h ^ h >> 16) & 15]
 def yr(y): return -int(y[1:]) if y[:1] == '前' else int(y)
 def bad(l, old):
     m = []
-    if len(l) != 7: return ['欄は7つ']
-    c, k, q, a, y, n, x = l
+    if len(l) != 9: return ['欄は9つ']
+    c, k, q, a, y, n, x, p, w = l
+    if not spot(p)[1] or len(spot(p)[0]) > 14: m.append('場所（places.json に無い名前は、名前@緯度,経度）')
+    if not re.fullmatch(r'前?\d{1,4}', y or w) or not -3500 <= yr(y or w) <= 2025: m.append('地図の年')
     if not (c.isdigit() and 1 <= int(c) <= 30): m.append('章')
     if k not in '人戦条法文制役所語' or len(k) != 1: m.append('種')
     if not (6 <= len(q) <= 24 and q.endswith('？')): m.append(f'問い{len(q)}字（24字まで、？で終える）')
@@ -32,7 +44,7 @@ def bad(l, old):
     if q in old: m.append('同じ問いがある')
     return m
 def make():
-    day, i = B / 'day', {}; day.mkdir(exist_ok=True); D = []
+    day, i = B / 'day', {}; day.mkdir(exist_ok=True); D = []; L = spots(); at = {c: {} for c in '0123456789abcdef'}
     for s in 'jw':
         bk = book(s); every = [l for r in bk for l in bk[r]]
         for r in bk:
@@ -44,7 +56,7 @@ def make():
         for s, (part, bk, every) in i[r, t].items():
             o = []; g = random.Random(f'{s}{r}{t}')
             for l in part:
-                c, k, q, a, y, n, x = l; v = x.split(',') if x else []
+                c, k, q, a, y, n, x = l[:7]; v = x.split(',') if x else []
                 if not v:
                     ok = lambda z: z[3] != a and z[3] not in q and z[3] not in n and z[3] not in v
                     near = sorted((z for z in every if z[1] == k and ok(z)), key=lambda z: (abs(int(z[0]) - int(c)), g.random()))
@@ -58,8 +70,13 @@ def make():
                 w = yr(l[4]); v = g.sample(sorted((z for z in ys if z != w), key=lambda z: abs(z - w))[1:8], 3); f = lambda z: ('前' if z < 0 else '') + str(abs(z)) + '年'
                 o.append('|'.join([l[3] + 'は何年？', f(w), ','.join(map(f, v)), era(s, int(l[0])), l[5], l[4]]))
             out[s] = o
+        for s, (part, bk, every) in i[r, t].items():
+            for l in bk[r]:
+                g = L[l[7]]; v = 'jhistory' if s == 'j' and 95 <= g[1] <= 160 and -10 <= g[0] <= 55 else 'world'; e = [v, yr(l[4] or l[8]), *g, l[7]]
+                for q in [l[2]] + ([l[3] + 'は何年？'] if l[4] and l[1] in '戦条法' else []): at[shard(q)][q] = e
         if len(out) < 2 and r <= 7: continue
         (day / f'{len(D):03}.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); D.append([r, t])
+    (B / 'at').mkdir(exist_ok=True); [(B / 'at' / f'{c}.json').write_text(json.dumps(v, ensure_ascii=False, separators=(',', ':')), encoding='utf-8') for c, v in at.items()]
     n = {s: sum(map(len, book(s).values())) for s in 'jw'}
     (B / 'index.json').write_text(json.dumps(dict(start=START, days=len(D), n=n, goal=GOAL), ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); print('○', len(D), '日分', n)
 if __name__ == '__main__':
@@ -71,6 +88,7 @@ if __name__ == '__main__':
             for r in range(1, 10):
                 for t in range(5):
                     if left and n < GOAL[s] and sum((int(l[0]) - 1) % 5 == t for l in bk.get(r, [])) < 40:
+                        if left == int(sys.argv[2] if len(sys.argv) > 2 else 1) and s == 'j': print('場所の名前：' + '、'.join(spots()))
                         left -= 1; print(f'● {s} {r}周目（ファイル {s} {r}）')
                         for h in range(t + 1, 31, 5): print(f'  章{h} {CH[s][h - 1]}：もう使った答え＝' + '、'.join(l[3] for q in bk.values() for l in q if int(l[0]) == h))
     elif c == 'add':
@@ -82,4 +100,8 @@ if __name__ == '__main__':
             if m: print('×', '|'.join(l)[:50], m); e += 1
             else: old.add(l[2]); ans[l[3]] = ans.get(l[3], 0) + 1
         if e: print('×', e, '行。直してもう一度'); sys.exit(1)
+        L = spots()
+        for l in new:
+            n, g = spot(l[7]); L.setdefault(n, g); l[7] = n
+        (B / 'places.json').write_text(json.dumps(L, ensure_ascii=False, indent=0), encoding='utf-8')
         p = B / f'{s}{r}.txt'; p.write_text((p.read_text(encoding='utf-8') if p.exists() else '') + '\n'.join('|'.join(l) for l in new) + '\n', encoding='utf-8'); print('○', len(new), '問')
