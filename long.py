@@ -3,6 +3,7 @@
  parts:[{s:その部分の最初の数語, ja:訳, n:読み方}], q:問い, c:[選択肢4つ], a:0〜3, w:理由, intro:場面, words:[{w,m}], point:[文],
  deep:[{h,t,q,ja}] 深掘りを4〜5（手本は lesson/long-2026-12-26.json。lesson.py の dcheck の形。順番は ①作品や本のどの場面・どの部分の話か ②だれへの答えか・時代 ③たとえや語の、かくれた意味や引用 ④いまにつながる所。確かなことだけ）,
  prevja:この前の文章の要旨, nextja:この続きの文章の要旨（各20〜160字。前と続きの原文は、この道具が自動で切り出す。無いまま一度実行すると、その原文が表示されるので、読んで書く）,
+ beforetr と aftertr:前と続きの原文の全訳 [{s:その段落の最初の数語（原文どおり）, ja:その段落の自然な全訳}]。はじめから終わりまで、抜かさず順に、2〜4文ずつ（続きは4〜6段落、前は2〜3段落）。原文が無い側は書かない,
  ew:{ja:英作のお題（45字まで。本文の文の形を使って、身近な内容で）, key:使う形（40字まで）, en:手本（130字まで）, n:コツと別の言い方（90字まで）, ex:くわしい解説 [{h:見出し（10字まで。組み立て／この形の意味／まちがえやすい所 など）, t:2〜3文（110字まで。日本語のお題を英文に組み立てる順番、語順のわけ、よくあるまちがいとその理由）}] を3つ}}
 原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
 書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
@@ -29,10 +30,22 @@ def cut(t, x):
     at.append(e + len(x['end']))
     for i, p in enumerate(ps): p['t'] = t[at[i]:at[i + 1]].strip()
     return ''
+def pairs(t, l):  # 前後の文章を、訳の段落ごとに切り分ける
+    if not t: return [], '' if not l else '原文が無い'
+    at = []; k = 0
+    for z in l or []:
+        k = t.find(z.get('s', '') or '\0', k)
+        if k < 0: return [], '全訳の s が原文に無い: ' + str(z.get('s'))
+        at.append(k); k += 1
+    if not at or at[0] > 0: return [], '全訳が原文のはじめから始まっていない'
+    o = [dict(t=t[a:b].strip(), ja=z.get('ja', '').strip()) for a, b, z in zip(at, at[1:] + [len(t)], l)]
+    short = [p['t'][:30] for p in o if len(p['ja']) < .3 * len(p['t'])]
+    return o, '全訳が短すぎる（抜けていないか）: ' + str(short) if short else ''
 def round_(t, x, back=900, on=1500):  # 本文の前と後ろの文章を、文の切れ目で切り出す
     a = t.find(x['parts'][0]['t']); b = t.find(x['parts'][-1]['t'], a) + len(x['parts'][-1]['t'])
     if a < 0: return '', ''
     p, q = t[max(0, a - back):a].strip(), t[b:b + on].strip()
+    p = re.sub(r'\s*FOOTNOTES?:.*', '', p)
     m = re.search(r'(?<=[a-z\)”"’][.!?])[”"’\']? +(?=[A-Z“"])', p); p = p[m.end():] if m and a > back else p
     ends = [m.end() for m in re.finditer(r'[a-z\)”"’][.!?][”"’\']?(?= |$)', q)]; q = q[:ends[-1]] if ends else ''
     q = ' ' + q; h = re.search(r' [A-Z][A-Z’\'"]+(?:[ ,.;:]+[A-Z’\'"]+){3,}', q)  # 次の章の題が来たら、そこまで
@@ -49,6 +62,9 @@ if __name__ == '__main__':
         e += dcheck(x.get('deep'))
         if not m:
             x['before'], x['after'] = round_(load(sys.argv[3], x['id']), x)
+            for f in ('before', 'after'):
+                x[f + 'p'], z = pairs(x[f], x.pop(f + 'tr', None))
+                if z: e.append(f + 'tr：' + z); print(f + ' の原文：', x[f])
             if not all(20 <= len(x.get(f, '')) <= 160 for f in ('prevja', 'nextja')): e.append('prevja・nextja（各20〜160字）'); print('前の文章：', x['before'], '\n続きの文章：', x['after'])
         w = x.get('ew') or {}
         if len(w.get('ex') or []) != 3 or any(not z.get('h') or not 20 <= len(z.get('t', '')) <= 110 for z in w['ex']): e.append('ew の ex（解説を3つ、各20〜110字）')
