@@ -5,6 +5,7 @@
   地図の年：年が空のときだけ、地図で開く年を書く（だいたいでよい。前431 の形。範囲は 前2500〜2025）
   国（世界史だけ。10番目の欄として、行のおわりに「|国」を付ける）：その問いがどの国・地域の歴史か。NATION の名前から1つ。いくつもの国にまたがるもの（世界大戦・国際会議など）は 国際、ヨーロッパ全体のもの（教会・十字軍・封建制など）は ヨーロッパ。日本史は9欄のまま
   出す順（2026-12-31の依頼「ランダムでなく、古代から現代へ、各国別に」）：1周300問がそろうごとに bank/seq/ に書き出す。日本史は章の順（時代順）、世界史は NATION の国の順で、国の中は年の古い順。だから年と地図の年は、その用語の時代に合わせる
+  年も地図の年も、ウィジェットの答えの横に出る（2026-12-31の依頼）。年が決まるものは、できるだけ「年」の欄に書く。地図の年は「17世紀ごろ」「1860年代」のように出るので、その用語が始まったか、さかんだった世紀に合わせる
   種：人 戦 条 法 文 制 役 所 語。年は西暦の数字だけ（前431 のように書く。無ければ空）
 使い方: python3 -I bank.py next [コマ数]   … 次に書く周と章、もう使った答えを出す
         python3 -I bank.py add 入力.txt j|w 周 … 確かめて書き足す（×があれば何も書かない）
@@ -73,7 +74,7 @@ def seq():
             if any(sum((int(l[0]) - 1) % 5 == t for l in bk[r]) < 40 for t in range(5)) and len(every) < GOAL[s]: break
             g = random.Random(f'seq{s}{r}'); rs = [l for _, l in sorted(enumerate(bk[r]), key=lambda e: order(s, e[1], e[0]))]
             tag = lambda l: '日本史・' + age(l) if s == 'j' else '世界史・' + l[9]
-            out = [['|'.join([l[2], l[3], ','.join(wrong(l, every, g)), tag(l), l[5], l[4]]), tag(l)] for l in rs]
+            out = [['|'.join([l[2], l[3], ','.join(wrong(l, every, g)), tag(l), l[5], l[4] or 'c' + l[8]]), tag(l)] for l in rs]  # c＝だいたいの年（ウィジェットは「17世紀ごろ」と出す）
             # 「何年？」は、その用語の5問ほどあと（同じ時代・同じ国の中）に入れる
             ev = [(n, l) for n, l in enumerate(rs) if l[4] and l[1] in '戦条法']; ev = sorted(g.sample(ev, min(30, len(ev))), key=lambda e: -e[0])
             for n, l in ev:
