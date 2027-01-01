@@ -3,7 +3,7 @@
 .li{display:block;padding:12px 0;border-top:1px solid var(--rule);color:inherit;text-decoration:none}.li b{display:block;color:var(--ac);font-size:17px}.li span{white-space:pre-line}.li small{color:var(--ink2);font-size:13px}
 article{scroll-margin-top:12px}.big .fm{font-size:24px}.miss{border-left:4px solid var(--ng);padding:4px 0 4px 14px}
 .nav2{margin-top:18px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-</style></head><body><script src="lesson.js?v=4"></script><header><h1><small>理数の道</small></h1><nav><a href="./">今日の日めくり</a><a href="sci.html">科目の一覧</a></nav></header><main id="m"></main><script>
+</style></head><body><script src="lesson.js?v=5"></script><header><h1><small>理数の道</small></h1><nav><a href="./">今日の日めくり</a><a href="sci.html">科目の一覧</a></nav></header><main id="m"></main><script>
 // 理数の道と公式の解説。sci.html#m2-deriv で1項目、sci.html#数学II でその科目の一覧、# なしで全部。中身は sci/<印>.json（sci.py が書く）
 const m=document.getElementById('m'),S={m1:'数学I',ma:'数学A',fg:'図形',m2:'数学II',mb:'数学B',m3:'数学III',mc:'数学C',ch:'化学',ph:'物理',bi:'生物',ge:'地学',it:'情報I'};
 const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),one=f=>f.replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g,'$1/$2');

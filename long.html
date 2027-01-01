@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>英文精読</title><link rel="stylesheet" href="style.css"><style>
 .ps mark{background:none;color:inherit;border-bottom:2px dotted #b8322a}.ps sup{font-size:.62em;font-weight:700;color:#b8322a;margin-left:1px;line-height:0}.od{margin:0;padding:0;list-style:none;counter-reset:o}.od li{counter-increment:o;padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent)}.od b::before{content:counter(o) " ";color:#b8322a}.od p{margin:.2em 0}.od .k{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:10px;font-size:.78rem;background:color-mix(in srgb,#b8322a 13%,transparent)}
 @media(prefers-color-scheme:dark){.ps mark{border-color:#ffb0a8}.ps sup,.od b::before{color:#ffb0a8}}
-</style></head><body><script src="lesson.js?v=4"></script><header><h1><small>英文精読</small></h1><nav><a href="./">今日の日めくり</a><a href="long.html">英文の一覧</a><a href="gram.html">文法</a></nav></header><main id="m"></main><script>
+</style></head><body><script src="lesson.js?v=5"></script><header><h1><small>英文精読</small></h1><nav><a href="./">今日の日めくり</a><a href="long.html">英文の一覧</a><a href="gram.html">文法</a></nav></header><main id="m"></main><script>
 // 論文と難文。long.html#r日付-番号 で1本、# なしで一覧（lesson/long.json と lesson/long-日付.json）
 const m=document.getElementById('m'),get=f=>fetch('lesson/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const row=(d,i,x)=>{const p=E('p'),a=E('a','go',x.g+'　'+x.k+'（'+x.y+'）');a.href='#r'+d+'-'+i;p.append(a);return p};
