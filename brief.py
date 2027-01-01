@@ -1,4 +1,5 @@
 """朝刊ブリーフのくわしいページ（brief.html）の中身を書き出す。使い方: python3 -I brief.py 日付 入力.json
+先に python3 -I brief.py plan 日付 で、その日の本7冊の学問分野（28分野が4日で一巡）と、もう紹介した作者・作品が出る
 入力 = 項目の配列。ウィジェット「朝刊ブリーフ」の data.json の items と、同じ順・同じ数・同じ k と t にする（番号で、ウィジェットからその項目へ飛ぶため）。
 1項目 = {k:欄の名前（KS のどれか）, t:見出し（ウィジェットと同じ）,
  who:作者（必ず書く。本の著者、映画の監督、論者、発表した人や団体など。50字まで）, work:作品（必ず書く。『書名』・映画・論文・展覧会など。70字まで）, when:いつ（刊行・公開・発表の年月日。40字まで）,
@@ -7,9 +8,19 @@
  works:[{a:作者, w:『作品』, y:年, t:どんな作品か（15〜160字）}] その項目に出てくるほかの作者と作品。0〜8,
  links:[{n:リンクの名前（24字まで）, u:開いて確かめた https のページ}] を1〜4}
 だれでも見られるページなので、本人の名前・勤め先・研究とのつながり・ドキュメントのリンクは書かない。書き出し先は brief/日付.json と、日付の目次 brief/days.json"""
-import json, re, sys, pathlib
+import datetime, json, re, sys, pathlib
 R = pathlib.Path(__file__).parent / 'brief'
-KS = ('ニュース', '論説', '文化', 'アングラ', '知の巨人', '新鋭', '名著新書', '最新新書', '意識とAI', '受賞作')
+KS = ('ニュース', '論説', '文化', 'アングラ', '知の巨人', '新鋭', '名著', '名著新書', '最新新書', '意識とAI', '受賞作')
+FS = ('哲学・倫理学', '宗教学・神話学', '日本史', '世界史', '考古学・人類史', '文化人類学・民俗学', '社会学', '政治学・国際関係', '法学', '経済学', '経営学・労働', '心理学・精神医学', '教育学', '言語学', '美術史・建築', '音楽学', '映画・写真・メディア', '地理学・都市', '数学', '物理学', '化学・材料', '生物学・進化', '生態学・環境', '地学・気象', '天文学・宇宙', '医学・公衆衛生', '情報科学・AI・統計', '農学・食・技術史')
+def plan(d):
+    """28分野を、離れた分野どうしが並ぶ順にして、1日7つずつ使う。4日たつと、同じ分野が別の欄に当たる"""
+    o = datetime.date.fromisoformat(d).toordinal(); q = [FS[i * 5 % 28] for i in range(28)]
+    b, s = q[o % 4 * 7:][:7], o // 4 % 7; b = b[s:] + b[:s]
+    for k, f in zip(('名著',) * 2 + ('名著新書',) * 2 + ('最新新書',) * 3, b): print(k, '＝', f)
+    print('もう紹介した作者と作品（選ばない）：')
+    for p in sorted(R.glob('????-??-??.json')):
+        for x in json.loads(p.read_text(encoding='utf-8'))['items']:
+            if x['k'] not in ('ニュース', '文化') and p.stem != d: print(' ', x['k'], x['who'], x['work'])
 def check(x):
     e = []; n = lambda f: len(str(x.get(f) or ''))
     if x.get('k') not in KS: e.append('k')
@@ -29,6 +40,7 @@ def check(x):
     if 'docs.google.com' in json.dumps(x): e.append('ドキュメントのリンクは書かない')
     return e
 if __name__ == '__main__':
+    if sys.argv[1] == 'plan': sys.exit(plan(sys.argv[2]))
     d, new = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8')); bad = 0
     if not re.fullmatch(r'\d{4}-\d\d-\d\d', d): sys.exit('日付は YYYY-MM-DD')
     for i, x in enumerate(new):
