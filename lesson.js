@@ -63,6 +63,18 @@ const now=ls('dq')||{};for(const i in q)if(now[i]===q[i])delete now[i];for(const
 const later=()=>{clearTimeout(tm);if(ls('ghk'))tm=setTimeout(()=>sync(),Math.max(4000,(ls('ght')||0)+36e4-Date.now()))};
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ls('ghk')&&Object.keys(ls('dq')||{}).length&&Date.now()-(ls('ght')||0)>12e4)sync()});
 if(ls('ghk')){if(Object.keys(ls('dq')||{}).length)later();else if(Date.now()-(ls('ghr')||0)>6e5)sync()}
+// しおり：教科（kind）ごとに1つ。「ここまで」を押した所を覚え、次に開いたときは、その次から見せる。「理解した」と同じ所に、印 m/教科/場所 で残す
+// 教科＝一問一答 j w g s b、理数 sci-科目の印、外国語 lang-言語、文法 gram-言語、英文 long、英作 ew、日めくり day
+const shAll=()=>{const o={},j=dones();for(const i in j)if(i.startsWith('m/')){const[,k]=i.split('/');if(!o[k]||o[k].d<=j[i])o[k]={key:i.slice(3+k.length),d:j[i]}}return o},shGet=k=>{const x=shAll()[k];return x?x.key:null};
+const shSet=(k,key)=>{for(const i in dones())if(i.startsWith('m/'+k+'/'))setDone(i,false);const ok=key==null||setDone('m/'+k+'/'+key,true);dispatchEvent(new Event('shiori'));return ok};
+const shBtn=(k,key)=>{const b=E('button','sh'),on=()=>shGet(k)===String(key),f=()=>{const v=on();b.textContent=v?'✓ しおり（ここまで）':'しおり：ここまで';b.setAttribute('aria-pressed',v)};b.type='button';b.onclick=()=>{if(!shSet(k,on()?null:key))b.textContent='保存できませんでした'};addEventListener('shiori',()=>{if(b.isConnected)f()});f();return b};
+// しおりのつづきへ飛ぶ札。rows=[[教科名, 次の項目の名前, リンク]]
+const shCard=rows=>{const a=E('article','c0 shc');a.append(E('h3','','しおりのつづき'));for(const[s,t,h]of rows){const p=E('p'),l=E('a','go',s+(t?'　'+t:'')+' ›');l.href=h;p.append(l);a.append(p)}return a};
+document.head.append(E('style','','.sh{display:block;min-height:38px;margin:6px 0 2px;padding:0 14px;border:1.5px solid var(--rule);border-radius:19px;background:none;color:var(--ink2);font-size:14px;font-weight:700}.sh[aria-pressed=true]{border-color:var(--ac);background:var(--ac);color:var(--card)}.shp>summary{color:var(--ink2)}'));
+// 日めくり：項目ごとにしおり。翌日は、同じならびの次の項目から
+addEventListener('DOMContentLoaded',()=>{const A=[...document.querySelectorAll('article[id^=item-]')],l=document.querySelector('article[id^=item-] [data-l]');if(!A.length)return;const day=(/\/d\/(\d{4}-\d\d-\d\d)\.html$/.exec(location.pathname)||[])[1]||(l?l.dataset.l.split('/')[0]:'');
+if(!/\/d\//.test(location.pathname)){const k=shGet('day'),n=k?Number(k.split('/')[1]):NaN,a=A[A.findIndex(x=>x.id==='item-'+n)+1];if(n>=0&&a&&document.getElementById('item-'+n)){const c=shCard([['日めくり',(a.querySelector('h3')||a).textContent.slice(0,30),'#'+a.id]]);document.querySelector('main').prepend(c)}}
+for(const a of A)a.append(shBtn('day',(day||'0')+'/'+a.id.slice(5)))});
 // 歴史・地理・政経・単語・文法・理数の必修は、間違えた問題だけをウィジェットが覚えて復習に出すので、チェックを付けない
 const tick=(id,f)=>{if(/^[hqkwgs]\//.test(id))return document.createDocumentFragment();const l=E('label','ck'),i=E('input'),s=E('span','','理解した');i.type='checkbox';i.checked=!!dones()[id];i.onchange=()=>{if(!setDone(id,i.checked)){i.checked=!i.checked;s.textContent='保存できませんでした。Safariのプライベートブラウズを切ってください';return}if(f)f(i.checked)};l.append(i,s);return l};
 // 一覧：チェック済みは下にたたむ。rows=[[要素,印]]

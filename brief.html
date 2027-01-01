@@ -4,7 +4,7 @@
 article h3{font-size:23px}article h4{margin:20px 0 4px;font-size:18px;line-height:1.5}
 .wk{border-top:1px solid var(--rule);padding:12px 0 2px}.wk b{display:block;font-size:17px;line-height:1.5}.wk span{display:block;font-size:14px;color:var(--ink2)}.wk p{margin:4px 0 8px}
 .ln{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}.top{font-size:14px;margin:12px 0 0}
-</style></head><body><script src="lesson.js?v=9"></script><header><h1><small>朝刊ブリーフ</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
+</style></head><body><script src="lesson.js?v=10"></script><header><h1><small>朝刊ブリーフ</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
 // 朝刊ブリーフのくわしいページ。brief.html#日付 でその日、#日付-番号 でその項目へ。# なしは最新の日。中身は brief/日付.json（brief.py が書く）
 const m=document.getElementById('m'),get=f=>fetch('brief/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),C={'ニュース':'c0','文化':'c4','知の巨人':'c2','新鋭':'c1','名著新書':'c3','最新新書':'c5','意識とAI':'c7','受賞作':'c6','論説':'c8','アングラ':'c4'};
 const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8,10))+'日';let now='';
