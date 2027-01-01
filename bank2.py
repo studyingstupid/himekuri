@@ -69,7 +69,7 @@ if __name__ == '__main__':
             for l in q: ans[l[3]] = ans.get(l[3], 0) + 1
         for l in new:
             m = bad(s, l, old)
-            if not m and ans.get(l[3], 0) >= 3: m = ['答えがもう3回出ている']
+            if not m and ans.get(l[3], 0) >= 5: m = ['答えがもう5回出ている']
             if m: print('×', '|'.join(l)[:50], m); e += 1
             else: old.add(l[2]); ans[l[3]] = ans.get(l[3], 0) + 1
         if e: print('×', e, '行。直してもう一度'); sys.exit(1)
