@@ -86,7 +86,7 @@ async function place(s){const c=unpack(s),my=++turn;if(!c||!/^[qh]\/./.test(c.id
  if(x&&x.products)ev.append(el('h4','','特産物・産業'),el('p','',x.products.join('、')));
  if(x&&x.k==='p'){ev.append(el('h4','','おもな名所'),el('p','',x.spots.join('、')));const g=el('button','more','この県の名所を地図で見る');g.type='button';g.onclick=()=>{ev.hidden=true;f.contentWindow.eval('openPref(P['+Number(x.code)+'])')};ev.append(g)}
  const g=el('div','go');for(const l of(Array.isArray(c.u)?c.u:[]).slice(0,3))if(Array.isArray(l)&&/^https:\/\//.test(l[1])&&!l[1].includes('/himekuri/map/')){const a=el('a','',(/google/.test(l[1])?'Googleマップで見る':S(l[0],30))+' ›');a.href=l[1];a.target='_blank';a.rel='noopener';g.append(a)}
- const m=el('a','','動画をさがす ›');m.href='../video.html#'+encodeURIComponent(hi?S(c.s,10):'地理')+'~'+encodeURIComponent(S(c.k,40));g.append(m);ev.append(tick(c.id),el('h4','','もっと知る'),g);ev.scrollTop=0}
+ const m=el('a','','動画をさがす ›');m.href='../video.html#'+encodeURIComponent(hi?S(c.s,10):'地理')+'~'+encodeURIComponent(S(c.k,40));g.append(m);const bk=el('a','','この章の一問一答を、かくして覚える ›');bk.href='../bank.html#f/'+(hi?(c.s==='日本史'?'j':'w'):'q')+'/'+encodeURIComponent(id);g.prepend(bk);ev.append(tick(c.id),el('h4','','もっと知る'),g);ev.scrollTop=0}
 document.querySelectorAll('#bar button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v,true));
 const full=on=>{document.body.classList.toggle('full',on);try{localStorage.setItem('mapFull',on?'1':'')}catch(e){}};
 document.getElementById('hide').onclick=()=>full(true);document.getElementById('show').onclick=()=>full(false);

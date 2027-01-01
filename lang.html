@@ -4,7 +4,7 @@
 .tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.tb>div{padding:10px 12px;border:1.5px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px}.tb p{margin:0}.tb small{display:block;opacity:.75}.tb b{font-size:1.25rem;overflow-wrap:anywhere}.tb .sub b{font-size:inherit}
 .pn{display:flex;gap:8px;margin:16px 0}.pn a{flex:1;text-align:center;padding:12px 6px;border:1.5px solid #1f8a63;border-radius:12px;color:inherit;text-decoration:none;font-weight:700}
 @media(prefers-color-scheme:dark){.rw i,.tb i{color:#7fe0b6}}
-</style></head><body><script src="lesson.js?v=2"></script><header><h1><small>8つの言葉の道</small></h1><nav><a href="./">今日の日めくり</a><a href="lang.html">課の一覧</a><a href="gram.html">くわしい文法</a></nav></header><main id="m"></main><script>
+</style></head><body><script src="lesson.js?v=3"></script><header><h1><small>8つの言葉の道</small></h1><nav><a href="./">今日の日めくり</a><a href="lang.html">課の一覧</a><a href="gram.html">くわしい文法</a></nav></header><main id="m"></main><script>
 // lang.html#fr-2 で、その言語の第2課。# なしで一覧。中身は lang/番号.json（lang.py が書く）
 const m=document.getElementById('m'),L={fr:['フランス語','fr-FR'],de:['ドイツ語','de-DE'],es:['スペイン語','es-ES'],it:['イタリア語','it-IT'],zh:['中国語','zh-CN'],ru:['ロシア語','ru-RU'],la:['ラテン語',''],el:['ギリシャ語','']};
 const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -17,7 +17,7 @@ if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const a=E
 if(ix)for(const l in L){const d=E('details','g'),b=E('div','lang');d.append(E('summary','',L[l][0]));ix.themes.forEach((t,i)=>{const x=E('a','',(i+1)+' '+t);x.href='#'+l+'-'+(i+1);b.append(x)});d.append(b);a.append(d)}return}
 const l=h[1],D=await J('lang/'+String(n).padStart(3,'0')+'.json');if(me!==run)return;m.textContent='';const x=D&&D.l[l],a=E('article','c0'),v=L[l][1];if(!x){m.append(E('p','','読みこめませんでした。'));return}
 document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const b=E('a','',L[k][0]);b.href='#'+k+'-'+n;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
-a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k),pad([...x.w.map(w=>({q:w[2],s:'言葉・'+w[3],a:w[0],r:w[1],v})),...x.p.map(p=>({q:p[2],s:'文・'+p[3],a:p[0],r:p[1],v})),...x.tab.map(c=>({q:c[3],s:'形・'+c[0],a:bare(c[1]),r:c[2],v}))],'この課を、見ないで書く・言う'));for(const s of x.s)a.append(E('p','',s));
+a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k));for(const s of x.s)a.append(E('p','',s));
 const t=E('div','tb');for(const c of x.tab){const d=E('div');d.append(E('small','',c[0]),put(E('b'),c[1]),yomi(c[2]),E('p','',c[3]));say(d,bare(c[1]),v);t.append(d)}a.append(E('h4','','形の表'),t,E('h4','','例文'));
 for(const c of x.c){const d=E('div','rw');d.append(E('p','ex',c[0]));say(d,c[0],v);d.append(E('p','',c[1]));a.append(d)}
 a.append(E('h4','','そのまま使える文'));for(const p of x.p){const d=E('div','rw');d.append(E('p','ex',p[0]),yomi(p[1]));say(d,p[0],v);d.append(E('p','',p[2]),E('p','sub',p[3]));a.append(d)}
