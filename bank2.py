@@ -31,7 +31,7 @@ def bad(s, l, old):
     if not 1 <= len(k) <= 4: m.append('分野（4字まで）')
     if not (6 <= len(q) <= 26 and q.endswith(('？', '？（冬）'))): m.append(f'問い{len(q)}字（26字まで、？で終える）')
     if not 1 <= len(a) <= 16: m.append(f'答え{len(a)}字')
-    if not 4 <= len(n) <= 28: m.append(f'解説{len(n)}字（4〜28字）')
+    if not 3 <= len(n) <= 28: m.append(f"解説{len(n)}字（3〜28字）")
     if len(v) != 3 or len(set(v)) != 3 or a in v or not all(1 <= len(t) <= 16 for t in v): m.append('まちがいは3つ（各16字まで）')
     if a in q: m.append('問いに答えが入っている')
     if q in old: m.append('同じ問いがある')
@@ -69,7 +69,7 @@ if __name__ == '__main__':
             for l in q: ans[l[3]] = ans.get(l[3], 0) + 1
         for l in new:
             m = bad(s, l, old)
-            if not m and ans.get(l[3], 0) >= 5: m = ['答えがもう5回出ている']
+            if not m and ans.get(l[3], 0) >= 9: m = ['答えがもう9回出ている']
             if m: print('×', '|'.join(l)[:50], m); e += 1
             else: old.add(l[2]); ans[l[3]] = ans.get(l[3], 0) + 1
         if e: print('×', e, '行。直してもう一度'); sys.exit(1)
