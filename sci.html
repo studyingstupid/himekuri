@@ -7,9 +7,10 @@ article{scroll-margin-top:12px}.big .fm{font-size:24px}.miss{border-left:4px sol
 // 理数の道と公式の解説。sci.html#m2-deriv で1項目、sci.html#数学II でその科目の一覧、# なしで全部。中身は sci/<印>.json（sci.py が書く）
 const m=document.getElementById('m'),S={m1:'数学I',ma:'数学A',fg:'図形',m2:'数学II',mb:'数学B',m3:'数学III',mc:'数学C',ch:'化学',ph:'物理',bi:'生物',ge:'地学',it:'情報I'};
 const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),one=f=>f.replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g,'$1/$2');
-// 必修：course.json＝科目ごとの順番、must.json＝日付ごとの11個（ウィジェットは日付でなく course.json の順に進む）
-let must={},course={},done=new Set(),days0='';const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
-const plan=async()=>{const[a,b]=await Promise.all([J('sci/must.json'),J('sci/course.json')]);must=a||{};course=b||{};const k=await J('sci/keys.json')||[];done=new Set(k.map(x=>x[0]))};
+// 毎日の単元：daily.json。列ごとに、start からの日数で決まる単元と2項目。course.json＝科目ごとの順番
+let daily=null,course={},done=new Set();const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
+const plan=async()=>{const[a,b]=await Promise.all([J('sci/daily.json'),J('sci/course.json')]);daily=a;course=b||{};const k=await J('sci/keys.json')||[];done=new Set(k.map(x=>x[0]))};
+const today=(add=0)=>{if(!daily)return[];const n=Math.floor((Date.now()+324e5)/864e5)-Math.floor(Date.parse(daily.start+'T00:00:00Z')/864e5)+add;return daily.seq.map(([s,q])=>[s,...q[((n%q.length)+q.length)%q.length]])};
 const pos=i=>{const c=course[i.split('-')[0]]||[],k=c.findIndex(x=>x[0]===i);return k<0?'':'　'+(k+1)+'/'+c.length},row=(x,s)=>{const c=E('a','li');c.href='#'+x[0];if(s)c.append(E('small','',s));c.append(E('b','',x[2]),E('span','',one(x[4])));return c};
 const sec=(a,h)=>a.append(E('h4','',h));let run=0;
 async function draw(){const me=++run,h=decodeURIComponent(location.hash.slice(1)),p=h.split('-')[0];
@@ -22,10 +23,12 @@ exs(x,a);sec(a,'まちがえやすい所');a.append(E('p','miss',x.miss));
 sec(a,'いっしょに覚える');const k=E('div','ks');for(const y of x.rel){const d=E('div','k1');d.append(fm(y.f),E('p','',y.t));k.append(d)}a.append(k);
 
 const c=(course[p]||[]).filter(z=>b.some(y=>y.id===z[0])),u=c.findIndex(z=>z[0]===h),n=E('p','nav2');for(const[y,l]of u<0?[]:[[c[u-1],'← '],[c[u+1],'']])if(y){const o=E('a','go',l+y[1]+(l?'':' →'));o.href='#'+y[0];n.append(o)}
-const D=must[days0]||[],q2=D.indexOf(h);if(q2>=0&&D[q2+1]){const o=E('a','go','今日の必修の次へ：'+S[D[q2+1].split('-')[0]]);o.href='#'+D[q2+1];const z=E('p','nav2');z.append(o);a.append(z)}a.append(tick('s/'+h),n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
+const D=today().flatMap(x=>x[2]).filter(i=>done.has(i)),q2=D.indexOf(h);if(q2>=0&&D[q2+1]){const o=E('a','go','きょうの単元の次へ');o.href='#'+D[q2+1];const z=E('p','nav2');z.append(o);a.append(z)}a.append(tick('s/'+h),n);const q=E('p'),o=E('a','go',x.s+'の一覧へ');o.href='#'+x.s;q.append(o);a.append(q);scrollTo(0,0);return}
 document.title='理数の道';const[ks,dd]=await Promise.all([J('sci/keys.json'),J('sci/days.json')]);await plan();if(me!==run)return;m.textContent='';
 
-{const a=E('article','c0');a.append(E('h3','','道すじ'),E('p','sub','1回に、数学4つ・図形1つ・物理1つ・化学1つ・生物1つ。数学はIとAから、図形は中学の角から、大学入試まで、解いた分だけ進みます。'));m.append(a)}
+{const a=E('article','c0'),K=Object.fromEntries((ks||[]).map(x=>[x[0],x]));a.append(E('h3','','きょうの単元'),E('p','sub','単元は毎日かわります。数学はIとAから始まり、ひと回りすると次の範囲へ進みます。'));
+for(const[s,u,l]of today()){a.append(E('h4','',s+'　'+u));for(const i of l)if(K[i])a.append(row(K[i],K[i][1]===s?'':K[i][1]))}
+a.append(E('p','sub','あした：'+today(1).map(x=>x[1]).join('・')));m.append(a)}
 const j=E('div','jump');m.append(j);let to=null;const days=Object.entries(dd||{}).sort((a,b)=>a[0]<b[0]?1:-1);
 for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.flatMap(([t,v])=>v.filter(x=>x[1]===s).map(x=>[t,...x]));if(!l.length&&!d.length)continue;
 const a=E('article','c0');a.append(E('h3','',s));if(s===h)to=a;const o=E('a','',s);o.href='#'+s;j.append(o);
