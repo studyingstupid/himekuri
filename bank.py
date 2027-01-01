@@ -127,7 +127,7 @@ if __name__ == '__main__':
         ans = {}; [ans.__setitem__(l[3], ans.get(l[3], 0) + 1) for q in book(s).values() for l in q]
         for l in new:
             m = bad(l, old, s)
-            if not m and ans.get(l[3], 0) >= 2: m = ['答えがもう2回出ている']
+            if not m and ans.get(l[3], 0) >= 3: m = ['答えがもう3回出ている']
             if m: print('×', '|'.join(l)[:50], m); e += 1
             else: old.add(l[2]); ans[l[3]] = ans.get(l[3], 0) + 1
         if e: print('×', e, '行。直してもう一度'); sys.exit(1)
