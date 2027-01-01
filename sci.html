@@ -15,7 +15,7 @@ const sec=(a,h)=>a.append(E('h4','',h));let run=0;
 async function draw(){const me=++run,h=decodeURIComponent(location.hash.slice(1)),p=h.split('-')[0];
 if(h.includes('-')&&S[p]){const[b0]=await Promise.all([J('sci/'+p+'.json'),plan()]),b=b0||[];if(me!==run)return;const i=b.findIndex(x=>x.id===h),x=b[i],a=E('article','c0');m.textContent='';m.append(a);
 if(!x){a.append(E('p','','この項目は見つかりませんでした。'));return}
-document.title=x.n;const sb=E('p','sub',x.s+pos(h)+'・'+x.k),vb=E('a','avi','▶ 動画');vb.href='video.html#'+encodeURIComponent(x.s)+'~'+encodeURIComponent(x.n);sb.append(vb);a.append(sb,E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g);
+document.title=x.n;const sb=E('p','sub',x.s+pos(h)+'・'+x.k),vb=E('a','avi','▶ 動画');vb.href='video.html#'+encodeURIComponent(x.s)+'~'+encodeURIComponent(x.n);sb.append(vb);a.append(sb,E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g,pad([{q:x.n,s:x.s,a:x.g||x.f,f:1,m:x.t.replace(/\n/g,'')},...x.rel.map(y=>({q:y.t,s:'いっしょに覚える',a:y.f,f:1}))]));
 sec(a,'解説');if(x.svg)a.append(pic(x.svg,x.alt));for(const y of x.why)a.append(E('p','',y));
 sec(a,'記号と言葉');const w=E('dl');for(const y of x.words)w.append(E('dt','',y.w),E('dd','',y.m));a.append(w);
 exs(x,a);sec(a,'まちがえやすい所');a.append(E('p','miss',x.miss));
@@ -31,7 +31,7 @@ for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.fla
 const a=E('article','c0');a.append(E('h3','',s));if(s===h)to=a;const o=E('a','',s);o.href='#'+s;j.append(o);
 
 const co=course[Object.keys(S).find(k=>S[k]===s)]||[],nx=co.filter(([i])=>!done.has(i));
-const ord=x=>{const k=co.findIndex(c=>c[0]===x[0]);return done.has(x[0])?k:1e3+k};const dn=dones();if(l.some(x=>dn['s/'+x[0]]))a.append(E('p','sub','のこり '+l.filter(x=>!dn['s/'+x[0]]).length+'／'+l.length));fold(a,l.sort((x,y)=>ord(x)-ord(y)).map(x=>[row(x,pos(x[0]).trim()),'s/'+x[0]]));
+const ord=x=>{const k=co.findIndex(c=>c[0]===x[0]);return done.has(x[0])?k:1e3+k};const dn=dones();if(l.some(x=>dn['s/'+x[0]]))a.append(E('p','sub','のこり '+l.filter(x=>!dn['s/'+x[0]]).length+'／'+l.length));l.sort((x,y)=>ord(x)-ord(y));a.append(pad(l.map(x=>({q:x[2],s:x[1],a:x[4],f:1,m:x[5].replace(/\n/g,'')})),s+'を続けて書く・言う'));fold(a,l.map(x=>[row(x,pos(x[0]).trim()),'s/'+x[0]]));
 if(nx.length){const w=E('details');w.append(E('summary','','この先に学ぶこと（あと'+nx.length+'回）'));const o=E('ol');for(const c of nx)o.append(E('li','',c[1]));w.append(o);a.append(w)}
 if(d.length)a.append(E('h4','','日めくりで学んだ項目'));fold(a,d.map(x=>{const c=E('a','li');c.href='d/'+x[0]+'.html#item-'+x[1];c.append(E('b','',x[3]),E('small','',x[0].slice(5).replace('-','/')+'の日めくり'));return [c,'d/'+x[0]+'/'+x[1]]}));m.append(a)}
 if(!m.querySelector('article'))m.append(E('p','','まだありません。'));if(to)to.scrollIntoView();else scrollTo(0,0)}

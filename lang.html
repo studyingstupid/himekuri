@@ -17,7 +17,7 @@ if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const a=E
 if(ix)for(const l in L){const d=E('details','g'),b=E('div','lang');d.append(E('summary','',L[l][0]));ix.themes.forEach((t,i)=>{const x=E('a','',(i+1)+' '+t);x.href='#'+l+'-'+(i+1);b.append(x)});d.append(b);a.append(d)}return}
 const l=h[1],D=await J('lang/'+String(n).padStart(3,'0')+'.json');if(me!==run)return;m.textContent='';const x=D&&D.l[l],a=E('article','c0'),v=L[l][1];if(!x){m.append(E('p','','読みこめませんでした。'));return}
 document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const b=E('a','',L[k][0]);b.href='#'+k+'-'+n;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
-a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k));for(const s of x.s)a.append(E('p','',s));
+a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k),pad([...x.w.map(w=>({q:w[2],s:'言葉・'+w[3],a:w[0],r:w[1],v})),...x.p.map(p=>({q:p[2],s:'文・'+p[3],a:p[0],r:p[1],v})),...x.tab.map(c=>({q:c[3],s:'形・'+c[0],a:bare(c[1]),r:c[2],v}))],'この課を、見ないで書く・言う'));for(const s of x.s)a.append(E('p','',s));
 const t=E('div','tb');for(const c of x.tab){const d=E('div');d.append(E('small','',c[0]),put(E('b'),c[1]),yomi(c[2]),E('p','',c[3]));say(d,bare(c[1]),v);t.append(d)}a.append(E('h4','','形の表'),t,E('h4','','例文'));
 for(const c of x.c){const d=E('div','rw');d.append(E('p','ex',c[0]));say(d,c[0],v);d.append(E('p','',c[1]));a.append(d)}
 a.append(E('h4','','そのまま使える文'));for(const p of x.p){const d=E('div','rw');d.append(E('p','ex',p[0]),yomi(p[1]));say(d,p[0],v);d.append(E('p','',p[2]),E('p','sub',p[3]));a.append(d)}

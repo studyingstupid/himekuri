@@ -6,16 +6,19 @@ const pic=(v,alt)=>{const f=E('figure','fig'),i=E('img');i.src='data:image/svg+x
 const paras=(b,x)=>{for(const p of String(x).split('\n'))b.append(E('p','',p))};
 // 手順を追った解説（lesson/番号.json）。1手ずつ開く
 // まず覚える（公式・言葉）と、例題（1つ目は開いたまま、2つ目は考えてから開く）
-function keys(l,box){if(!l.keys||!l.keys.length)return;box.append(E('h4','','まず覚える'));const g=E('div','ks');for(const x of l.keys){const a=E('div','k1');a.append(E('span','kk',x.k),fm(x.f),E('p','kt',x.t.replace(/\n/g,'')));if(x.m)a.append(E('p','',x.m));g.append(a)}box.append(g)}
+function keys(l,box){if(!l.keys||!l.keys.length)return;box.append(E('h4','','まず覚える'));const g=E('div','ks');for(const x of l.keys){const a=E('div','k1');a.append(E('span','kk',x.k),fm(x.f),E('p','kt',x.t.replace(/\n/g,'')));if(x.m)a.append(E('p','',x.m));g.append(a)}box.append(g,pad(l.keys.map(x=>({q:x.t.replace(/\n/g,''),s:x.k,a:x.f,f:1,m:x.m}))))}
 function exs(l,box){if(!l.ex||!l.ex.length)return;box.append(E('h4','','例題を解く'));l.ex.forEach((x,i)=>{const a=E('section','ex'),q=E('p','exq');q.append(E('b','','例題'+(i+1)),x.q);a.append(q);const w=i?E('details'):E('div');if(i)w.append(E('summary','','解き方を見る'));const o=E('ol');for(const s of x.s){const y=E('li');paras(y,s.p);if(s.m)y.append(fm(s.m));o.append(y)}const r=E('p','exa');r.append(E('b','','答え'),x.a);w.append(o,r);a.append(w);box.append(a)})}
 function lesson(l,box){keys(l,box);box.append(E('h4','',l.c?'手順を追って解く':l.keys?'解説':'順を追って分かる'));const g=E('div','goal');g.append(E('b','','ねらい：'),l.goal);box.append(g);
-if(l.words&&l.words.length){const d=E('details'),w=E('dl');d.append(E('summary','','ことばと記号の意味'));for(const x of l.words)w.append(E('dt','',x.w),E('dd','',x.m));d.append(w);box.append(d)}
+if(l.words&&l.words.length){const d=E('details'),w=E('dl');d.append(E('summary','','ことばと記号の意味'));for(const x of l.words)w.append(E('dt','',x.w),E('dd','',x.m));d.append(w);box.append(d);if(!l.keys&&!l.c)box.append(pad(l.words.map(x=>({q:x.m,s:'言葉',a:x.w})),'言葉を、見ないで書く・言う'))}
 const st=l.steps.map((x,i)=>{const s=E('section','step'),h=E('h5');if(l.keys)h.append(x.h);else h.append(E('i','',i+1),x.h);s.append(h);if(x.svg)s.append(pic(x.svg,x.alt));paras(s,x.p);if(x.m)s.append(fm(x.m));s.hidden=!l.keys&&i>0;box.append(s);return s});
 if(l.keys){exs(l,box);const m=E('p'),a=E('a','go',(l.sub||'理系')+'の公式をもっと学ぶ');a.href=(box.dataset.b||'')+'sci.html#'+encodeURIComponent(l.sub||'');m.append(a);box.append(m);return}
 const nx=E('button','nx'),al=E('button','al','全部いっぺんに見る'),end=E('div');let n=1;end.hidden=true;nx.type=al.type='button';
 const lab=()=>{nx.textContent='次の手順へ（'+n+'／'+st.length+'）';if(n>=st.length){nx.hidden=al.hidden=true;end.hidden=false}};
 nx.onclick=()=>{const s=st[n++];s.hidden=false;lab();s.scrollIntoView({behavior:'smooth',block:'start'})};al.onclick=()=>{st.forEach(s=>s.hidden=false);n=st.length;lab()};lab();box.append(nx,al,end);exs(l,box)}
 
+// 「見ないで書く・言う」のボタン。中身は pad.js（押したときだけ読みこむ）
+const PADJS=new URL('pad.js',document.currentScript.src).href;
+const pad=(L,t)=>{L=L.filter(x=>x&&x.q&&x.a);if(!L.length)return document.createDocumentFragment();const b=E('button','pdb','✎ '+(t||'見ないで書く・言う')+(L.length>1?'（'+L.length+'）':''));b.type='button';b.onclick=()=>{if(window.openPad)return openPad(L);b.disabled=true;const s=E('script');s.src=PADJS;s.onload=()=>{b.disabled=false;openPad(L)};s.onerror=()=>{b.disabled=false;b.textContent='読みこめませんでした。もう一度押してください'};document.head.append(s)};return b};
 // 読み上げ。声が無い言語（ラテン語・古代ギリシア語など）ではボタンを出さない
 const speak=(x,lang)=>{const b=E('button','sp','▶ 聞く');b.type='button';if(!('speechSynthesis'in window)||!lang)return null;b.onclick=()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.replace(/\n/g,' '));u.lang=lang;u.rate=.88;const v=speechSynthesis.getVoices().find(z=>z.lang.replace('_','-')===lang);if(v)u.voice=v;speechSynthesis.speak(u)};return b};
 // 深掘り：どこの場面の話か、だれへの答えか、を順番に。q は原文の引用、ja はその訳

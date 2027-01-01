@@ -6,7 +6,7 @@
 const m=document.getElementById('m'),get=f=>fetch('lesson/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 const row=(d,i,x)=>{const p=E('p'),a=E('a','go',x.g+'　'+x.k+'（'+x.y+'）');a.href='#r'+d+'-'+i;p.append(a);return p};
 // 英作：お題・手本・解説（解くのはウィジェットで）
-function compose(w,box){box.append(E('h4','','英作'),E('p','qq',w.ja),E('p','sub','使う形：'+w.key),E('p','rt',w.en),E('p','',w.n));if(w.ex){box.append(E('h4','','解説'));w.ex.forEach((z,i)=>{const s=E('section','step'),h=E('h5');h.append(E('i','',i+1),z.h);s.append(h,E('p','',z.t));box.append(s)})}}
+function compose(w,box){box.append(E('h4','','英作'),E('p','qq',w.ja),E('p','sub','使う形：'+w.key),E('p','rt',w.en),E('p','',w.n),pad([{q:w.ja,s:'使う形：'+w.key,a:w.en,v:'en-GB'}]));if(w.ex){box.append(E('h4','','解説'));w.ex.forEach((z,i)=>{const s=E('section','step'),h=E('h5');h.append(E('i','',i+1),z.h);s.append(h,E('p','',z.t));box.append(s)})}}
 // 前後の文章：要旨と原文
 function around(t,gist,label,box,open,ps){if(!t&&!gist)return;const d=E('details','ar');d.open=open;d.append(E('summary','',label));if(gist)d.append(E('p','ja',gist));box.append(d);if(Array.isArray(ps)&&ps.length){for(const p of ps){const b=E('div','ps');b.append(E('p','t',p.t));d.append(b,E('p','ja tr',p.ja))}}else if(t){const b=E('div','ps');b.append(E('p','t',t));d.append(b)}}
 // 古い言い方：本文に点線と番号、下に今の言い方と注
