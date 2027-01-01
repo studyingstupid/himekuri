@@ -11,6 +11,15 @@
 原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
 書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
 import json, sys, re, pathlib, random
+def head(by):
+    """小さいウィジェットに出す、作者 au と題 ti。by は「作者, 題」"""
+    m = re.match(r'(.+?(?:, (?:Sr|Jr)\.)?), (.+)$', by)
+    if not m: return dict(au='', ti=by)
+    au, t = m.groups()
+    q = re.match(r'“(.+?)”', t)
+    t = q[1] if q else re.split(r', (?=“|Book|vol\.|ch\.|sect\.|Part|Meditation|Discourse|Chapter|Essay|Letter|No\.)| \(', t)[0]
+    return dict(au=au, ti=t)
+
 sys.dont_write_bytecode = True; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from lesson import dcheck
 R = pathlib.Path(__file__).parent
@@ -81,7 +90,7 @@ if __name__ == '__main__':
         x.pop('end'); out.append(x); print('○', x['g'], x['k'], n, '字')
     if bad: sys.exit(1)
     (R / 'lesson' / f'long-{d}.json').write_text(json.dumps({'date': d, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'n': i, 'od': [[z['w'], z['now']] for z in x['old']], 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for i, x in enumerate(out)]
+    now = [{**{f: x[f] for f in 'gkyqcaw'}, 'n': i, **head(x['by']), 'od': [[z['w'], z['now']] for z in x['old']], 'ps': ' '.join(p['t'] for p in x['parts']).split(' '), 'tr': re.findall(r'[^、。]+[、。]*[」』）]*|[、。]', ''.join(p['ja'] for p in x['parts']))} for i, x in enumerate(out)]
     # 英作は、英文のあいだのでたらめな場所に入れる（1本目は英文）
     dice = random.Random(d); ews = [{'g': '英作', 'k': x['k'], 'n': i, 'ew': {f: v for f, v in x['ew'].items() if f != 'ex'}} for i, x in enumerate(out)]; dice.shuffle(ews)
     room = [i for i in range(len(now)) for _ in range(2)]; dice.shuffle(room)  # 1本の英文のあとに、続けて2つまで
