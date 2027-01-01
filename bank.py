@@ -61,7 +61,7 @@ def bad(l, old, s):
     if not (6 <= len(q) <= 26 and q.endswith('？')): m.append(f'問い{len(q)}字（26字まで、？で終える）')
     if not 1 <= len(a) <= 16: m.append(f'答え{len(a)}字')
     if y and not re.fullmatch(r'前?\d{1,4}', y): m.append('年')
-    if not 6 <= len(n) <= 28: m.append(f'解説{len(n)}字（6〜28字）')
+    if not 4 <= len(n) <= 28: m.append(f'解説{len(n)}字（4〜28字）')
     v = x.split(',') if x else []
     if len(v) != 3 and not (not v and k in '人戦条法文'): m.append('まちがいは3つ')
     if len(set(v)) != len(v) or a in v or any(len(t) > 16 for t in v): m.append('まちがいの中身')
