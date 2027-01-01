@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>朝刊ブリーフ</title><link rel="stylesheet" href="style.css"><style>
+.hl{margin:0;padding:0;list-style:none}.hl li{margin:0;border-top:1px solid var(--rule)}.hl li:first-child{border-top:0}.hl a{display:block;padding:11px 0;color:var(--ink);text-decoration:none}.hl b{display:block;font-size:18px;line-height:1.5}.hl small{display:block;font-size:14px;line-height:1.6;color:var(--ink2)}.hl i{font-style:normal;font-weight:700;color:var(--ac)}
+.who{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;padding:12px 14px;border-radius:8px;background:var(--tint)}.who dt{margin:0}.who dd{font-weight:700}
+article h3{font-size:23px}article h4{margin:20px 0 4px;font-size:18px;line-height:1.5}
+.wk{border-top:1px solid var(--rule);padding:12px 0 2px}.wk b{display:block;font-size:17px;line-height:1.5}.wk span{display:block;font-size:14px;color:var(--ink2)}.wk p{margin:4px 0 8px}
+.ln{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}.top{font-size:14px;margin:12px 0 0}
+</style></head><body><script src="lesson.js?v=9"></script><header><h1><small>朝刊ブリーフ</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
+// 朝刊ブリーフのくわしいページ。brief.html#日付 でその日、#日付-番号 でその項目へ。# なしは最新の日。中身は brief/日付.json（brief.py が書く）
+const m=document.getElementById('m'),get=f=>fetch('brief/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),C={'ニュース':'c0','文化':'c4','知の巨人':'c2','新鋭':'c1','名著新書':'c3','最新新書':'c5','意識とAI':'c7','受賞作':'c6'};
+const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8,10))+'日';let now='';
+function item(d,x,i){const a=E('article',C[x.k]||'c0');a.id='n'+i;a.append(E('p','sub',x.k),E('h3','',x.t));const w=E('dl','f who');w.style.border=0;for(const[h,v]of[['作者',x.who],['作品',x.work],['いつ',x.when]])if(v)w.append(E('dt','',h),E('dd','',v));a.append(w);
+if(x.lead)paras(a,x.lead);for(const s of x.secs){a.append(E('h4','',s.h));paras(a,s.t)}
+if(x.works&&x.works.length){a.append(E('h4','','出てくる作者と作品'));for(const z of x.works){const b=E('div','wk');b.append(E('b','',z.w),E('span','',[z.a,z.y].filter(Boolean).join('　')),E('p','',z.t));a.append(b)}}
+const l=E('div','ln');for(const z of x.links){if(!/^https:\/\//.test(z.u))continue;const n=E('a','go',z.n);n.href=z.u;l.append(n)}a.append(l);const t=E('p','top'),u=E('a','','見出しへもどる');u.href='#'+d;t.append(u);a.append(t);return a}
+async function draw(){const g=location.hash.match(/^#(\d{4}-\d\d-\d\d)(?:-(\d+))?$/),days=(await get('days'))||[],d=g?g[1]:days[0];
+if(d!==now){const j=d&&await get(d);m.textContent='';now=d;if(!j){m.append(E('article','','この日の朝刊は、まだありません。'));now=''}else{document.title='朝刊ブリーフ '+md(d);const h=E('article','c0');h.id='top';h.append(E('h3','',md(d)+'の見出し'));const o=E('ul','hl');j.items.forEach((x,i)=>{const r=E('li',C[x.k]||'c0'),a=E('a');a.href='#'+d+'-'+i;const s=E('small');s.append(E('i','',x.k),'　'+[x.who,x.work].filter(Boolean).join('　'));a.append(E('b','',x.t),s);r.append(a);o.append(r)});h.append(o);m.append(h);j.items.forEach((x,i)=>m.append(item(d,x,i)))}
+const old=days.filter(x=>x!==d).slice(0,30);if(old.length){const a=E('article','c0');a.append(E('h3','','ほかの日の朝刊'));const o=E('ul','hl');for(const x of old){const r=E('li'),n=E('a');n.href='#'+x;n.append(E('b','',md(x)));r.append(n);o.append(r)}a.append(o);m.append(a)}}
+const t=g&&g[2]&&document.getElementById('n'+g[2]);if(t)t.scrollIntoView();else scrollTo(0,0)}
+draw();addEventListener('hashchange',draw);
+</script></body></html>
