@@ -80,7 +80,16 @@ def seq():
     fx = B / 'fixed.json'; fixed = json.loads(fx.read_text()) if fx.exists() else dict(j=1, w=1)
     for s in 'jw':
         every = allrows(s); ys = sorted({yr(l[4]) for l in every if l[4]}); k0 = fixed[s]; n = count(s)
-        have = {q.split('|')[0] for i in range(k0) for q in json.loads((d / f'{s}{i:03}.json').read_text(encoding='utf-8'))}
+        now = {l[2]: l for l in every}; when = {l[3] + 'は何年？': l for l in every if l[4]}; h = random.Random('fix'); have = set()
+        for i in range(k0):  # 固定した組も、直した文を反映する（問いの並びは変えない。問いの文が変わったものは、先の組へ）
+            w0 = d / f'{s}{i:03}.json'; keep = []
+            for q in json.loads(w0.read_text(encoding='utf-8')):
+                z = q.split('|'); l = now.get(z[0])
+                if l: z = [l[2], l[3], l[6] or (z[2] if z[1] == l[3] else ','.join(wrong(l, every, h))), z[3], l[5], l[4] or 'c' + l[8]]
+                elif z[0] in when and z[1] == f(yr(when[z[0]][4])): z[4] = when[z[0]][5]
+                else: continue
+                keep.append('|'.join(z)); have.add(z[0])
+            w0.write_text(json.dumps(keep, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
         g = random.Random(f'deep{s}'); tag = lambda l: '日本史・' + age(l) if s == 'j' else '世界史・' + l[9]
         rs = [l for _, l in sorted(enumerate(every), key=lambda e: order(s, e[1], e[0]))]
         full = lambda l: all(n[c] >= PER[s][c - 1] for c in (range(1, int(l[0]) + 1) if s == 'j' else [c for z in NATION[:NATION.index(l[9]) + 1] for c in DEP.get(z, range(1, 31))]))
