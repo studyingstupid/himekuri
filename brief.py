@@ -9,7 +9,7 @@
 だれでも見られるページなので、本人の名前・勤め先・研究とのつながり・ドキュメントのリンクは書かない。書き出し先は brief/日付.json と、日付の目次 brief/days.json"""
 import json, re, sys, pathlib
 R = pathlib.Path(__file__).parent / 'brief'
-KS = ('ニュース', '文化', '知の巨人', '新鋭', '名著新書', '最新新書', '意識とAI', '受賞作')
+KS = ('ニュース', '論説', '文化', 'アングラ', '知の巨人', '新鋭', '名著新書', '最新新書', '意識とAI', '受賞作')
 def check(x):
     e = []; n = lambda f: len(str(x.get(f) or ''))
     if x.get('k') not in KS: e.append('k')
