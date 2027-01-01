@@ -1,7 +1,10 @@
 """毎日ちがう単元の問題（ウィジェット「歴史200問」が読む）。2027-01-02の依頼「歴史ウィジェットも新しい設定に（毎日、別の単元になるように回す）」
 単元＝章（bank.py と bank2.py の CH。各科目30章）。1組は約30問。章の順に1組ずつ回り、30章を回ったら、また最初の章の続きへ進む。同じ章は続かない。歴史は、章の中で年の古い順
 出す順は bank/order.json で固定する（中身は「ファイルの番号:行の番号」。y が付くものは「何年？」の問い）。だから bank/*.txt の行は、消したり並べかえたりせず、その場で書き直す。直した文は、build で問題に反映される
-使い方: python3 -I bank3.py build … bank/u/<科目><番号>.json と bank/u/index.json を書き出す"""
+使い方: python3 -I bank3.py build … bank/u/<科目><番号>.json と bank/u/index.json を書き出す
+照合（2027-01-02の依頼「問題をふやすより、今ある問題を毎日照合して直す」）：
+  python3 -I bank3.py look j 30 … 日本史(j)・世界史(w)・地理(g)・政経(s) の、まだ照合していない問いを、本人に出る順に30行出す。「ファイル:行番号（1から）」と、その行の全部
+  python3 -I bank3.py done j 30 … 照合が終わった行数だけ、しるし（bank/checked.json）を進める。全部終わったら、また最初から2回目に入る"""
 import sys, json, pathlib, random
 sys.dont_write_bytecode = True; sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import bank, bank2
@@ -54,4 +57,14 @@ def make():
         M = bank if s in 'jw' else bank2; ix[s] = [M.CH[s][c - 1] for c, _ in O[s]]
     p.write_text(json.dumps(O, separators=(',', ':'))); (B / 'u' / 'index.json').write_text(json.dumps(ix, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('○ 毎日の単元', {s: len(v) for s, v in ix.items()}, '同じ章が続く所', {s: sum(a == b for a, b in zip(v, v[1:] + v[:1])) for s, v in ix.items()})
-if __name__ == '__main__' and sys.argv[1:] == ['build']: make()
+def look(s, n, move=False):
+    p = B / 'checked.json'; D = json.loads(p.read_text()) if p.exists() else {}; at = D.get(s, 0); T = table(s)
+    L = [i for _, q in json.loads((B / 'order.json').read_text())[s] for i in q if i[-1] != 'y']; now = [L[k % len(L)] for k in range(at, at + n)]
+    if move: D[s] = at + n; p.write_text(json.dumps(D)); print(f'○ {s} 照合 {at + n}／{len(L)}'); return
+    print(f'■ {s} 照合ずみ {at}／{len(L)}')
+    for i in now: r, k = i.split(':'); print(f'bank/{s}{r}.txt:{lines(s, r)[int(k)]}', '|'.join(T[i]))
+def lines(s, r): return [n + 1 for n, l in enumerate((B / f'{s}{r}.txt').read_text(encoding='utf-8').split('\n')) if l.strip()]
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a == ['build']: make()
+    elif a and a[0] in ('look', 'done'): look(a[1], int(a[2]), a[0] == 'done')
