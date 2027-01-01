@@ -2,7 +2,7 @@
 .rw{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--rule)}.rw a{flex:1;min-width:0;padding:6px 0;font-weight:700;text-decoration:none}.rw small{display:block;font-weight:400;color:var(--ink2);font-size:13px}.rw input{flex:none;width:28px;height:28px;margin:8px;accent-color:var(--ok)}
 .bar{height:12px;border-radius:6px;background:var(--rule);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ok)}.big{font-size:28px;font-weight:700;line-height:1.4}
 .g summary{display:flex;justify-content:space-between;gap:10px;font-size:17px}.g summary span{color:var(--ink2);font-size:14px;white-space:nowrap}.g{margin:0;padding:6px 0;border-top:1px solid var(--rule)}
-</style></head><body><script src="lesson.js?v=7"></script><header><h1><small>まだの項目</small></h1><nav><a href="./">今日の日めくり</a><a href="sci.html">理数の必修</a></nav></header><main id="m"></main><script>
+</style></head><body><script src="lesson.js?v=8"></script><header><h1><small>まだの項目</small></h1><nav><a href="./">今日の日めくり</a><a href="sci.html">理数の必修</a></nav></header><main id="m"></main><script>
 // これまでに出た項目のうち、「理解した」を付けていないものの一覧。d/all.json（build.py が書く）、sci/keys.json と must.json、gram/<言語>.json
 const m=document.getElementById('m'),J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),LN={fr:'フランス語',de:'ドイツ語',es:'スペイン語',it:'イタリア語',zh:'中国語',ru:'ロシア語',la:'ラテン語',el:'古代ギリシア語'},md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
 (async()=>{const[al,ks,mu,...gr]=await Promise.all([J('d/all.json'),J('sci/keys.json'),J('sci/must.json'),...Object.keys(LN).map(l=>J('gram/'+l+'.json'))]);const T=new Map(),put=(s,x)=>{if(!T.has(s))T.set(s,[]);T.get(s).push(x)},when={};
