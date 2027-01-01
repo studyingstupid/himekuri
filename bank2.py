@@ -1,9 +1,10 @@
 """地理（g）と政治・経済（s）の一問一答の問題集（ウィジェット「歴史200問」が読む）。目標は 地理2400・政治経済2500。問題文は全部自作。
+深さを先にする（2027-01-01の依頼「大学入試の知識には不足しすぎる」「膨大な学習データベースを」）：1・2周目は今のまま残し、これからは3のファイル（g3・s3）に、章ごとの目標の数（PER）まで埋めてから次の章へ、章の順に書く。add で足した順に30問ずつ組になり、あとから変わらない。1つの章を 基本 → 共通テスト → 私立大・国公立大 の順に広げて書く
 問題は bank/g<周>.txt と bank/s<周>.txt。1行＝「章|分野|問い|答え|解説|まちがい3つ（,で区切る）|場所」
   1周＝30章×10問＝300問。1日分（1コマ）は3章ずつ30問（章を10で割った余りが同じもの）。10日で全範囲を1周する。地理の1周目だけは、前からある289問を決まった順に並べたもの。
   分野：画面に出る短い名前（4字まで。例 地形・気候・農業・憲法・金融）。解説：6〜28字。問い：24字まで。答え・まちがい：16字まで
   場所（地理だけ。政治・経済は空）：答えを押したときに地図で印をつける所。「名前@緯度,経度」。用語の問いは代表的な所を「例：名前@緯度,経度」。場所を決められない問い（図法・時差など）は空
-使い方: python3 -I bank2.py next [コマ数]／ add 入力.txt g|s 周 ／ build（bank/g/・bank/s/・bank/at2/・bank/index2.json を書き出す）
+使い方: python3 -I bank2.py next [問数]（30の倍数。はじめは60）／ add 入力.txt g|s ／ build（bank/g/・bank/s/・bank/at2/・bank/index2.json を書き出す）
 正確さの確かめ方（本人が正確さを気にしているので、必ず行う）：
   ① 書いた行ごとに、まちがい3つを1つずつ問いに当てはめ、「これも正解と言えないか」を見る。前任・後任・共同でした人・同じ時代の似た制度に注意（12/30の失敗例：連合国軍の最高司令官の誤答に、後任のリッジウェーが入っていた）
   ② 年・人数・割合・「最初の」「最大の」「唯一の」がある行は、WebSearch か WebFetch で確かめる。確かめられないものは、その言葉を外すか、別の問いにする
@@ -12,6 +13,7 @@ import sys, json, pathlib, re
 B = pathlib.Path(__file__).parent / 'bank'; GOAL = dict(g=2400, s=2500); START = '2026-12-30'; NAME = dict(g='地理', s='政経')
 CH = dict(g='地図と地理情報|プレートと大地形|小地形|気候の要素と因子|気候区分|植生・土壌・水|日本の自然と災害|環境問題|農業|林業・水産業・食料問題|資源・エネルギー|工業|交通・通信・観光|貿易と投資|人口|村落|都市|衣食住・宗教・言語|民族・領土・国家|東アジア|東南アジア|南アジア|西アジア・中央アジア|アフリカ|ヨーロッパ|ロシアと周辺|北アメリカ|中南アメリカ|オセアニアと両極|日本の地誌'.split('|'),
  s='民主政治の思想|人権のあゆみ|各国の政治制度|日本国憲法の成立と原理|平等権と自由権|社会権と新しい人権|平和主義と安全保障|国会|内閣と行政|裁判所|地方自治|選挙|政党と世論|経済思想と資本主義|企業|市場|国民所得と成長|通貨と金融|財政と租税|戦後の日本経済|物価・中小企業・農業|消費者と公害|労働|社会保障|国際法と国際連合|戦後の国際政治|軍縮と民族紛争|貿易と国際収支|国際経済と地域統合|地球の課題'.split('|'))
+PER = dict(g=[50,60,70,60,70,60,80,70,100,70,90,100,70,70,70,40,70,80,60,110,100,80,90,100,130,70,110,100,90,80], s=[60,60,60,70,90,80,70,100,90,90,80,80,70,80,80,100,80,100,100,100,80,80,90,90,90,100,80,80,100,70])
 def book(s): return {r: [l.split('|') for l in (B / f'{s}{r}.txt').read_text(encoding='utf-8').split('\n') if l.strip()] for r in range(1, 12) if (B / f'{s}{r}.txt').exists()}
 def slot(s, r, c): return (c - 1) // 3 if (s, r) == ('g', 1) else (c - 1) % 10
 def shard(q):
@@ -39,8 +41,8 @@ def make():
     for s in 'gs':
         bk = book(s); d = B / s; d.mkdir(exist_ok=True); k = 0
         for r in bk:
-            for t in range(10):
-                part = [l for l in bk[r] if slot(s, r, int(l[0])) == t]
+            for t in range(10 if r < 3 else len(bk[r]) // 30):
+                part = [l for l in bk[r] if slot(s, r, int(l[0])) == t] if r < 3 else bk[r][t * 30:t * 30 + 30]
                 if len(part) < 18: continue
                 (d / f'{k:03}.json').write_text(json.dumps(['|'.join([l[2], l[3], l[5], NAME[s] + '・' + l[1], l[4], '']) for l in part], ensure_ascii=False, separators=(',', ':')), encoding='utf-8'); k += 1
                 for l in part:
@@ -55,15 +57,12 @@ if __name__ == '__main__':
     if c == 'build': make()
     elif c == 'next':
         for s in 'gs':
-            bk = book(s); left = int(sys.argv[2]) if len(sys.argv) > 2 else 1; n = sum(map(len, bk.values())); print(f'\n■ {s} {NAME[s]}：いま {n}／{GOAL[s]} 問')
-            for r in range(1, 12):
-                for t in range(10):
-                    if left and n < GOAL[s] and sum(slot(s, r, int(l[0])) == t for l in bk.get(r, [])) < 18:
-                        left -= 1; print(f'● {s} {r}周目（ファイル {s} {r}）')
-                        for h in range(t + 1, 31, 10): print(f'  章{h} {CH[s][h - 1]}：もう使った問いと答え＝' + '、'.join(l[2] + '→' + l[3] for q in bk for l in bk[q] if int(l[0]) == h and (s, q) != ('g', 1)))
-            if s == 'g': print('  地理の1周目の問いと答え（重ねない）＝' + '、'.join(l[2] + '→' + l[3] for l in bk.get(1, []) if l[1] not in ('首都', '県庁')))
+            al = [l for q in book(s).values() for l in q]; want = int(sys.argv[2]) if len(sys.argv) > 2 else 60; print(f'\n■ {s} {NAME[s]}：いま {len(al)}／{GOAL[s]} 問')
+            for h in range(1, 31):
+                old = [l for l in al if int(l[0]) == h]; m = min(want, PER[s][h - 1] - len(old))
+                if m > 0: want -= m; print(f'● 章{h} {CH[s][h - 1]}：あと {m} 問（いま {len(old)}／目標 {PER[s][h - 1]}）。もう使った問い→答え＝' + '、'.join(l[2] + '→' + l[3] for l in old))
     elif c == 'add':
-        s, r = sys.argv[3], int(sys.argv[4]); new = [l.split('|') for l in pathlib.Path(sys.argv[2]).read_text(encoding='utf-8').split('\n') if l.strip()]
+        s, r = sys.argv[3], 3; new = [l.split('|') for l in pathlib.Path(sys.argv[2]).read_text(encoding='utf-8').split('\n') if l.strip()]
         old = {l[2] for q in book(s).values() for l in q}; e = 0; ans = {}
         for q in book(s).values():
             for l in q: ans[l[3]] = ans.get(l[3], 0) + 1
