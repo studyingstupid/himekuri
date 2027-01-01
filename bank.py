@@ -10,6 +10,7 @@
 使い方: python3 -I bank.py next [問数]   … 日本史と世界史それぞれ、次に書く章・あと何問・もう使った問いと答えを出す（はじめは120問）
         python3 -I bank.py add 入力.txt j|w … 確かめて書き足す（×があれば何も書かない）
         python3 -I bank.py build            … bank/seq/（出す順）・bank/at/（問い → 地図の場所と年）・bank/index.json を書き出す
+  （前の説明の「コマ」は 60 問のこと。next 2 なら 120 問。章ごとに示した数だけ、next の順に書く。60問ごとに build と push をする）
 正確さの確かめ方（本人が正確さを気にしているので、必ず行う）：
   ① 書いた行ごとに、まちがい3つを1つずつ問いに当てはめ、「これも正解と言えないか」を見る。前任・後任・共同でした人・同じ時代の似た制度に注意（12/30の失敗例：連合国軍の最高司令官の誤答に、後任のリッジウェーが入っていた）
   ② 年・人数・割合・「最初の」「最大の」「唯一の」がある行は、WebSearch か WebFetch で確かめる。確かめられないものは、その言葉を外すか、別の問いにする
@@ -117,7 +118,7 @@ if __name__ == '__main__':
     elif c == 'next':
         print('場所の名前：' + '、'.join(spots()))
         for s in 'jw':
-            want = int(sys.argv[2]) if len(sys.argv) > 2 else 120; n = count(s); print(f'\n■ {s}：いま {sum(n)}／{GOAL[s]} 問')
+            want = int(sys.argv[2]) if len(sys.argv) > 2 else 120; want = want * 60 if want < 10 else want; n = count(s); print(f'\n■ {s}：いま {sum(n)}／{GOAL[s]} 問')
             for h in PRI[s]:
                 m = min(want, PER[s][h - 1] - n[h])
                 if m > 0: want -= m; print(f'● 章{h} {CH[s][h - 1]}：あと {m} 問（いま {n[h]}／目標 {PER[s][h - 1]}）。もう使った問い→答え＝' + '、'.join(l[2] + '→' + l[3] for l in allrows(s) if int(l[0]) == h))

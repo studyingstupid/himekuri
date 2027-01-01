@@ -5,6 +5,7 @@
   分野：画面に出る短い名前（4字まで。例 地形・気候・農業・憲法・金融）。解説：6〜28字。問い：24字まで。答え・まちがい：16字まで
   場所（地理だけ。政治・経済は空）：答えを押したときに地図で印をつける所。「名前@緯度,経度」。用語の問いは代表的な所を「例：名前@緯度,経度」。場所を決められない問い（図法・時差など）は空
 使い方: python3 -I bank2.py next [問数]（30の倍数。はじめは60）／ add 入力.txt g|s ／ build（bank/g/・bank/s/・bank/at2/・bank/index2.json を書き出す）
+  （前の説明の「コマ」は 30 問のこと。next 2 なら 60 問。章ごとに示した数だけ、next の順に書く。30の倍数で足す）
 正確さの確かめ方（本人が正確さを気にしているので、必ず行う）：
   ① 書いた行ごとに、まちがい3つを1つずつ問いに当てはめ、「これも正解と言えないか」を見る。前任・後任・共同でした人・同じ時代の似た制度に注意（12/30の失敗例：連合国軍の最高司令官の誤答に、後任のリッジウェーが入っていた）
   ② 年・人数・割合・「最初の」「最大の」「唯一の」がある行は、WebSearch か WebFetch で確かめる。確かめられないものは、その言葉を外すか、別の問いにする
@@ -57,7 +58,7 @@ if __name__ == '__main__':
     if c == 'build': make()
     elif c == 'next':
         for s in 'gs':
-            al = [l for q in book(s).values() for l in q]; want = int(sys.argv[2]) if len(sys.argv) > 2 else 60; print(f'\n■ {s} {NAME[s]}：いま {len(al)}／{GOAL[s]} 問')
+            al = [l for q in book(s).values() for l in q]; want = int(sys.argv[2]) if len(sys.argv) > 2 else 60; want = want * 30 if want < 10 else want; print(f'\n■ {s} {NAME[s]}：いま {len(al)}／{GOAL[s]} 問')
             for h in range(1, 31):
                 old = [l for l in al if int(l[0]) == h]; m = min(want, PER[s][h - 1] - len(old))
                 if m > 0: want -= m; print(f'● 章{h} {CH[s][h - 1]}：あと {m} 問（いま {len(old)}／目標 {PER[s][h - 1]}）。もう使った問い→答え＝' + '、'.join(l[2] + '→' + l[3] for l in old))
