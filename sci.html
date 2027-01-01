@@ -8,12 +8,15 @@ article{scroll-margin-top:12px}.big .fm{font-size:24px}.miss{border-left:4px sol
 const m=document.getElementById('m'),S={m1:'数学I',ma:'数学A',fg:'図形',m2:'数学II',mb:'数学B',m3:'数学III',mc:'数学C',ch:'化学',ph:'物理',bi:'生物',ge:'地学',it:'情報I'};
 const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),one=f=>f.replace(/\{([^{}\/]+)\/([^{}\/]+)\}/g,'$1/$2');
 // 毎日の単元：daily.json。列ごとに、start からの日数で決まる単元と2項目。course.json＝科目ごとの順番
-let daily=null,course={},done=new Set();const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
-const plan=async()=>{const[a,b]=await Promise.all([J('sci/daily.json'),J('sci/course.json')]);daily=a;course=b||{};const k=await J('sci/keys.json')||[];done=new Set(k.map(x=>x[0]))};
+let daily=null,memo={},course={},done=new Set();const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日';
+const plan=async()=>{const[a,b,c]=await Promise.all([J('sci/daily.json'),J('sci/course.json'),J('sci/memo.json')]);daily=a;memo=c||{};course=b||{};const k=await J('sci/keys.json')||[];done=new Set(k.map(x=>x[0]))};
 const today=(add=0)=>{if(!daily)return[];const n=Math.floor((Date.now()+324e5)/864e5)-Math.floor(Date.parse(daily.start+'T00:00:00Z')/864e5)+add;return daily.seq.map(([s,q])=>[s,...q[((n%q.length)+q.length)%q.length]])};
 const pos=i=>{const c=course[i.split('-')[0]]||[],k=c.findIndex(x=>x[0]===i);return k<0?'':'　'+(k+1)+'/'+c.length},row=(x,s)=>{const c=E('a','li');c.href='#'+x[0];if(s)c.append(E('small','',s));c.append(E('b','',x[2]),E('span','',one(x[4])));return c};
+// 単元ごとの、必ず覚える公式と語句（sci/memo.json）。sci.html#memo/数と式
+const mlist=u=>{const k=E('div','ks');for(const[c,f,t]of memo[u]||[]){const d=E('div','k1');d.append(E('span','kk',c),fm(f),E('p','kt',t.replace(/\n/g,' ')));k.append(d)}return k},mlink=u=>{const p=E('p'),l=E('a','go','暗記：'+u+'（'+(memo[u]||[]).length+'）');l.href='#memo/'+encodeURIComponent(u);p.append(l);return p};
 const sec=(a,h)=>a.append(E('h4','',h));let run=0;
 async function draw(){const me=++run,h=decodeURIComponent(location.hash.slice(1)),p=h.split('-')[0];
+if(h.startsWith('memo/')){await plan();if(me!==run)return;const u=h.slice(5),a=E('article','c0');m.textContent='';m.append(a);const q=daily&&daily.seq.find(([,q])=>q.some(x=>x[0]===u));if(!memo[u]){a.append(E('h3','','暗記の一覧'));if(daily)for(const[i,[s,q]]of daily.seq.entries()){a.append(E('h4','',s));for(const x of new Set(q.map(z=>z[0])))if(memo[x])a.append(mlink(x))}scrollTo(0,0);return}document.title='暗記：'+u;const all=E('a','','暗記の一覧'),sb=E('p','sub',q?q[0]:'');all.href='#memo/';sb.append(all);a.append(sb,E('h3','',u+'　必ず暗記'),E('p','sub','右下の「かくして覚える」で、公式や語句をかくせます。'),mlist(u));scrollTo(0,0);return}
 if(h.includes('-')&&S[p]){const[b0]=await Promise.all([J('sci/'+p+'.json'),plan()]),b=b0||[];if(me!==run)return;const i=b.findIndex(x=>x.id===h),x=b[i],a=E('article','c0');m.textContent='';m.append(a);
 if(!x){a.append(E('p','','この項目は見つかりませんでした。'));return}
 document.title=x.n;const sb=E('p','sub',x.s+pos(h)+'・'+x.k),vb=E('a','avi','▶ 動画');vb.href='video.html#'+encodeURIComponent(x.s)+'~'+encodeURIComponent(x.n);sb.append(vb);a.append(sb,E('h3','',x.n));const g=E('div','big');g.append(fm(x.g||x.f),E('p','kt',x.t.replace(/\n/g,'')));a.append(g);
@@ -27,7 +30,8 @@ const D=today().flatMap(x=>x[2]).filter(i=>done.has(i)),q2=D.indexOf(h);if(q2>=0
 document.title='理数の道';const[ks,dd]=await Promise.all([J('sci/keys.json'),J('sci/days.json')]);await plan();if(me!==run)return;m.textContent='';
 {const r=[];for(const[p,o]of Object.entries(shAll()))if(p.startsWith('sci-')){const k=p.slice(4),c=(course[k]||[]).filter(z=>done.has(z[0])),x=c[c.findIndex(z=>z[0]===o.key)+1];if(x&&S[k])r.push([S[k],x[1],'#'+x[0]])}if(r.length)m.append(shCard(r))}
 {const a=E('article','c0'),K=Object.fromEntries((ks||[]).map(x=>[x[0],x]));a.append(E('h3','','きょうの単元'),E('p','sub','単元は毎日かわります。数学はIとAから始まり、ひと回りすると次の範囲へ進みます。'));
-for(const[s,u,l]of today()){a.append(E('h4','',s+'　'+u));for(const i of l)if(K[i])a.append(row(K[i],K[i][1]===s?'':K[i][1]))}
+for(const[s,u,l]of today()){a.append(E('h4','',s+'　'+u));for(const i of l)if(K[i])a.append(row(K[i],K[i][1]===s?'':K[i][1]));if(memo[u])a.append(mlink(u))}
+{const p=E('p'),l=E('a','','暗記の公式と語句の一覧 ›');l.href='#memo/';p.append(l);a.append(p)}
 a.append(E('p','sub','あした：'+today(1).map(x=>x[1]).join('・')));m.append(a)}
 const j=E('div','jump');m.append(j);let to=null;const days=Object.entries(dd||{}).sort((a,b)=>a[0]<b[0]?1:-1);
 for(const s of Object.values(S)){const l=(ks||[]).filter(x=>x[1]===s),d=days.flatMap(([t,v])=>v.filter(x=>x[1]===s).map(x=>[t,...x]));if(!l.length&&!d.length)continue;
