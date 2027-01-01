@@ -1,7 +1,9 @@
 """外国語8つの「道」（ウィジェット「今日の単語」とページ lang.html が読む）。日付ではなく、解いた分だけ次の課へ進む。
-目標：120課で、日常会話ができるくらい（1言語に 単語960・文240・文法40項目）。ラテン語と古代ギリシア語は、やさしい文が読めるくらい。
+目標：360課（2027-01-01に120課からのばした）。1〜120課＝旅行とあいさつの土台、121〜240課＝くらしの話を広げる、241〜360課＝意見を言い、やさしい物語や記事を読む。
+1言語に 単語2,880・文720・文法120項目。ラテン語と古代ギリシア語は、注を見ながら原文のやさしい所が読めるくらい。
 課の番号・テーマ・その課の文法は lang/course.json。文法は1項目を3課で学ぶ（1課目：いちばん基本の形、2課目：残りの形、3課目：会話の文の中で使う）。
-使い方: python3 -I lang.py next [課の数]  … まだ無い課の番号・テーマ・文法と、もう使った単語を出す
+使い方: python3 -I lang.py next [課の数]  … まだ無い課の番号・テーマ・文法と、近い10課で使った単語を出す
+        python3 -I lang.py used fr 語,語,…  … その言語で、もう使った語かどうか（何課か）を答える。全部の重なりは add も確かめる
         python3 -I lang.py add 入力.txt 番号 … 確かめて lang/src/番号.txt に入れる（×があれば何も書かない）
         python3 -I lang.py build            … lang/番号.json と lang/index.json を書き出す
 入力は1課分（8言語ぜんぶ）。1行＝「言語|種|…」。言語は fr de es it zh ru la el。1言語につき：
@@ -69,8 +71,11 @@ if __name__ == '__main__':
             print(f'■ {n}課「{C["themes"][n - 1]}」')
             for l in L: print(f'  {l} {L[l]}：{topic(l, n)}')
         if left:
-            print('■ もう使った単語と文（同じものは×）')
-            for l, u in used().items(): print(f'  {l}：' + '、'.join(u))
+            print('■ 近い10課で使った単語と文（もっと前のものは used で確かめる。同じものは add が×にする）')
+            for l, u in used().items(): print(f'  {l}（全部で{len(u)}）：' + '、'.join(w for w, n in u.items() if n > max(have()) - 10))
+    elif a == 'used':
+        u = used()[sys.argv[2]]
+        for w in sys.argv[3].split(','): print(w.strip(), f'→ {u[w.strip()]}課で使った' if w.strip() in u else '→ まだ')
     elif a == 'add':
         n = int(sys.argv[3]); r = rows(pathlib.Path(sys.argv[2])); e = check(r, n)
         if e: print('\n'.join('× ' + x for x in e)); sys.exit(1)

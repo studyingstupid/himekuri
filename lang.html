@@ -13,7 +13,7 @@ const yomi=p=>{const n=E('p','sub');for(const x of String(p).split(/(【[^】]*�
 const say=(b,x,v)=>{const s=v&&speak(x,v);if(s)b.append(s)};
 let run=0;
 async function draw(){const me=++run,ix=await J('lang/index.json'),h=location.hash.match(/^#([a-z]{2})-(\d{1,3})$/),n=h?Number(h[2]):0;
-if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const a=E('article','c0');a.append(E('h3','','課の一覧'),E('p','',ix?'120課で、日常の会話ができるくらいを目ざします。いま '+ix.n+'課まであります。1課に、言葉8つ・文2つ・文法1つです。':'読みこめませんでした。もう一度開いてください。'));m.append(a);
+if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const a=E('article','c0');a.append(E('h3','','課の一覧'),E('p','',ix?'全部で360課。120課までは旅行とあいさつ、240課まではくらしの話、360課までは意見ややさしい読みものです。いま '+ix.n+'課まであります。1課に、言葉8つ・文2つ・文法1つです。':'読みこめませんでした。もう一度開いてください。'));m.append(a);
 if(ix)for(const l in L){const d=E('details','g'),b=E('div','lang');d.append(E('summary','',L[l][0]));ix.themes.forEach((t,i)=>{const x=E('a','',(i+1)+' '+t);x.href='#'+l+'-'+(i+1);b.append(x)});d.append(b);a.append(d)}return}
 const l=h[1],D=await J('lang/'+String(n).padStart(3,'0')+'.json');if(me!==run)return;m.textContent='';const x=D&&D.l[l],a=E('article','c0'),v=L[l][1];if(!x){m.append(E('p','','読みこめませんでした。'));return}
 document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const b=E('a','',L[k][0]);b.href='#'+k+'-'+n;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
