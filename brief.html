@@ -3,13 +3,13 @@
 .who{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;padding:12px 14px;border-radius:8px;background:var(--tint)}.who dt{margin:0}.who dd{font-weight:700}
 article h3{font-size:23px}article h4{margin:20px 0 4px;font-size:18px;line-height:1.5}
 .wk{border-top:1px solid var(--rule);padding:12px 0 2px}.wk b{display:block;font-size:17px;line-height:1.5}.wk span{display:block;font-size:14px;color:var(--ink2)}.wk p{margin:4px 0 8px}
-.ln{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}.top{font-size:14px;margin:12px 0 0}
+.wk .src{font-size:14px}.ln{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px}.top{font-size:14px;margin:12px 0 0}
 </style></head><body><script src="lesson.js?v=10"></script><header><h1><small>朝刊ブリーフ</small></h1><nav><a href="./">今日の日めくり</a></nav></header><main id="m"></main><script>
 // 朝刊ブリーフのくわしいページ。brief.html#日付 でその日、#日付-番号 でその項目へ。# なしは最新の日。中身は brief/日付.json（brief.py が書く）
 const m=document.getElementById('m'),get=f=>fetch('brief/'+f+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),C={'ニュース':'c0','文化':'c4','知の巨人':'c2','新鋭':'c1','名著新書':'c3','最新新書':'c5','意識とAI':'c7','受賞作':'c6','名著':'c3','論説':'c8','アングラ':'c4'};
 const md=d=>Number(d.slice(5,7))+'月'+Number(d.slice(8,10))+'日';let now='';
 function item(d,x,i){const a=E('article',C[x.k]||'c0');a.id='n'+i;a.append(E('p','sub',x.k),E('h3','',x.t));const w=E('dl','f who');w.style.border=0;for(const[h,v]of[['作者',x.who],['作品',x.work],['いつ',x.when]])if(v)w.append(E('dt','',h),E('dd','',v));a.append(w);
-if(x.lead)paras(a,x.lead);for(const s of x.secs){a.append(E('h4','',s.h));paras(a,s.t)}
+if(x.lead)paras(a,x.lead);if(x.bio&&x.bio.length){a.append(E('h4','','作者はどんな人か'));for(const z of x.bio){const b=E('div','wk');b.append(E('b','',z.n),E('span','',z.p),E('p','',z.t));if(/^https:\/\//.test(z.u)){const q=E('p','src'),n=E('a','','紹介のもとにしたページ');n.href=z.u;q.append(n);b.append(q)}a.append(b)}}for(const s of x.secs){a.append(E('h4','',s.h));paras(a,s.t)}
 if(x.works&&x.works.length){a.append(E('h4','','出てくる作者と作品'));for(const z of x.works){const b=E('div','wk');b.append(E('b','',z.w),E('span','',[z.a,z.y].filter(Boolean).join('　')),E('p','',z.t));a.append(b)}}
 const l=E('div','ln');for(const z of x.links){if(!/^https:\/\//.test(z.u))continue;const n=E('a','go',z.n);n.href=z.u;l.append(n)}a.append(l);const t=E('p','top'),u=E('a','','見出しへもどる');u.href='#'+d;t.append(u);a.append(t);return a}
 async function draw(){const g=location.hash.match(/^#(\d{4}-\d\d-\d\d)(?:-(\d+))?$/),days=(await get('days'))||[],d=g?g[1]:days[0];
