@@ -11,12 +11,14 @@ const J=u=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>nul
 const put=(n,f)=>{for(const x of String(f).split(/(\[[^\]]*\])/))if(x)n.append(x[0]==='['?E('i','',x.slice(1,-1)):x);return n},bare=f=>f.replace(/[\[\]]/g,'');
 const yomi=p=>{const n=E('p','sub');for(const x of String(p).split(/(【[^】]*】)/))if(x)n.append(x[0]==='【'?E('b','',x.slice(1,-1)):x);return n};
 const say=(b,x,v)=>{const s=v&&speak(x,v);if(s)b.append(s)};
+// 課は言語ごとに別々に進む。lg1 = {言語: 最後に開いた課}。その課にしおりがあれば、次の課から
+const at=(l,n)=>{const k=(ls('lg1')||{})[l],s=Number(shGet('lang-'+l))||0,x=k&&k!==s?k:s+1;return Math.min(Math.max(x,1),n)};
 let run=0;
 async function draw(){const me=++run,ix=await J('lang/index.json'),h=location.hash.match(/^#([a-z]{2})-(\d{1,3})$/),n=h?Number(h[2]):0;
-if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';const r=[];if(ix)for(const[k,o]of Object.entries(shAll())){const c=k.slice(5),i=Number(o.key)+1;if(k.startsWith('lang-')&&L[c]&&i<=ix.n)r.push([L[c][0],'第'+i+'課 '+ix.themes[i-1],'#'+c+'-'+i])}if(r.length)m.append(shCard(r));const a=E('article','c0');a.append(E('h3','','課の一覧'),E('p','',ix?'全部で360課。120課までは旅行とあいさつ、240課まではくらしの話、360課までは意見ややさしい読みものです。いま '+ix.n+'課まであります。1課に、言葉8つ・文2つ・文法1つです。':'読みこめませんでした。もう一度開いてください。'));m.append(a);
+if(!h||!L[h[1]]||!ix||n<1||n>ix.n){if(me!==run)return;m.textContent='';if(ix){const c=E('article','c0');c.append(E('h3','','言語ごとのつづき'),E('p','sub','それぞれ別々に進みます。'));for(const l in L){const i=at(l,ix.n),p=E('p'),b=E('a','go',L[l][0]+'　第'+i+'課 '+ix.themes[i-1]+' ›');b.href='#'+l+'-'+i;p.append(b);c.append(p)}m.append(c)}const a=E('article','c0');a.append(E('h3','','課の一覧'),E('p','',ix?'全部で360課。120課までは旅行とあいさつ、240課まではくらしの話、360課までは意見ややさしい読みものです。いま '+ix.n+'課まであります。1課に、言葉8つ・文2つ・文法1つです。':'読みこめませんでした。もう一度開いてください。'));m.append(a);
 if(ix)for(const l in L){const d=E('details','g'),b=E('div','lang');d.append(E('summary','',L[l][0]));ix.themes.forEach((t,i)=>{const x=E('a','',(i+1)+' '+t);x.href='#'+l+'-'+(i+1);b.append(x)});d.append(b);a.append(d)}return}
 const l=h[1],D=await J('lang/'+String(n).padStart(3,'0')+'.json');if(me!==run)return;m.textContent='';const x=D&&D.l[l],a=E('article','c0'),v=L[l][1];if(!x){m.append(E('p','','読みこめませんでした。'));return}
-document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const b=E('a','',L[k][0]);b.href='#'+k+'-'+n;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
+if(me>1||n>((ls('lg1')||{})[l]||0))lp('lg1',{...(ls('lg1')||{}),[l]:n});/* ウィジェットから前の課を開いても、進みはもどさない */document.title=L[l][0]+' '+n+'課';const g=E('nav','lang');for(const k in L){const i=k===l?n:at(k,ix.n),b=E('a','',L[k][0]+' '+i);b.href='#'+k+'-'+i;if(k===l)b.setAttribute('aria-current','page');g.append(b)}m.append(g,a);
 a.append(E('p','sub',L[l][0]+'　'+n+'課「'+D.k+'」'),E('h3','',x.k));for(const s of x.s)a.append(E('p','',s));
 const t=E('div','tb');for(const c of x.tab){const d=E('div');d.append(E('small','',c[0]),put(E('b'),c[1]),yomi(c[2]),E('p','',c[3]));say(d,bare(c[1]),v);t.append(d)}a.append(E('h4','','形の表'),t,E('h4','','例文'));
 for(const c of x.c){const d=E('div','rw');d.append(E('p','ex',c[0]));say(d,c[0],v);d.append(E('p','',c[1]));a.append(d)}
