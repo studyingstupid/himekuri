@@ -9,6 +9,7 @@
  beforetr と aftertr:前と続きの原文の全訳 [{s:その段落の最初の数語（原文どおり）, ja:その段落の自然な全訳}]。はじめから終わりまで、抜かさず順に、2〜4文ずつ（続きは4〜6段落、前は2〜3段落）。原文が無い側は書かない,
  ew:{ja:英作のお題（45字まで。本文の文の形を使って、身近な内容で）, key:使う形（40字まで）, en:手本（130字まで）, n:コツと別の言い方（90字まで）, ex:くわしい解説 [{h:見出し（10字まで。組み立て／この形の意味／まちがえやすい所 など）, t:2〜3文（110字まで。日本語のお題を英文に組み立てる順番、語順のわけ、よくあるまちがいとその理由）}] を3つ}}
 原文のフォルダ/<id>/ に、https://github.com/GITenberg/<題>_<id> を git clone しておく。本文は、その原文から s と end で切り出すので、写しまちがいが起きない。
+最近の英文（id が fed-・inaug-・union-・elife- で始まるもの）は、modern.py で選んで原文を置く。by・y・src・許可・出典は自動で付くので書かない。old は 0〜8（今も使うが固い言い方や、論文らしい言い方だけ）。
 書き出し先は lesson/long-日付.json。lesson/long.json は、日付の目次。lesson/longnow.json は、iPhoneのウィジェット「英文精読」が読む最新の分"""
 import json, sys, re, pathlib, random
 def head(by):
@@ -69,13 +70,16 @@ def round_(t, x, back=900, on=1500):  # 本文の前と後ろの文章を、文�
 if __name__ == '__main__':
     d, new, bad, out = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8')), 0, []
     for x in new:
+        mo = not str(x['id']).isdigit()
+        if mo:
+            import modern; z = modern.meta(x['id']); x.update(by=f"{z['au']}, {z['ti']}", y=z['y'], src='', lic=z['lic'], url=z['url'])
         m = cut(load(sys.argv[3], x['id']), x); n = sum(len(p.get('t', '')) + 1 for p in x['parts']); e = [m] if m else []
         if not 300 <= n <= 1000: e.append(f'本文が {n} 字（300〜1000）')
         if len(x['c']) != 4 or len(set(x['c'])) != 4 or x['a'] not in (0, 1, 2, 3) or any(len(v) > 12 for v in x['c']): e.append('選択肢')
-        if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or int(x['y']) > 1928: e.append('q・w・k・g・y')
+        if len(x['q']) > 20 or len(x['w']) > 40 or len(x['k']) > 12 or x['g'] not in ('論文', '難文') or (int(x['y']) > 1928 and not mo): e.append('q・w・k・g・y')
         if not 2 <= len(x['parts']) <= 10 or not all(p.get('ja') and p.get('n') for p in x['parts']): e.append('parts')
         if not x.get('intro') or not 2 <= len(x.get('point') or []) <= 4: e.append('intro・point')
-        e += dcheck(x.get('deep')) + ([] if m else ocheck(x.get('old'), ' '.join(p['t'] for p in x['parts'])))
+        e += dcheck(x.get('deep')) + ([] if m else ocheck(x.get('old'), ' '.join(p['t'] for p in x['parts']), 0 if mo else 3))
         if not m:
             x['before'], x['after'] = round_(load(sys.argv[3], x['id']), x)
             for f in ('before', 'after'):
